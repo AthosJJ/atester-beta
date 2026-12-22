@@ -15,8 +15,8 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 
 **Ce qui reste**
 
-1. Règles : demander le fichier actuel de la console (il couvre aussi Lecture), y ajouter le bloc « Échanges d'À tester » de `firestore.rules`, le rendre entier à publier.
-2. Index à créer dans la console : collection `shares`, `members` (tableau contient) puis `lastAt` (décroissant), portée Collection.
+1. Règles à publier dans la console : `firestore.rules`, en entier. Celles de la console, relevées le 22 décembre 2026, y sont intactes. 438 accès comparés avant et après : rien ne change pour À tester ni pour Lecture, hors des nouvelles collections.
+2. Index à créer dans la console : collection `shares`, `members` (tableau contient) puis `lastAt` (décroissant), portée Collection. [Lien qui remplit tout](https://console.firebase.google.com/v1/r/project/athos-apps/firestore/indexes?create_composite=Cklwcm9qZWN0cy9hdGhvcy1hcHBzL2RhdGFiYXNlcy8oZGVmYXVsdCkvY29sbGVjdGlvbkdyb3Vwcy9zaGFyZXMvaW5kZXhlcy9fEAEaCwoHbWVtYmVycxgBGgoKBmxhc3RBdBACGgwKCF9fbmFtZV9fEAI), jamais essayé sur la vraie console.
 3. Essai avec trois comptes de test, sur iPhone et Android.
 4. Publication : recopier la bêta dans `Atester` (mêmes fichiers, `IS_BETA` s'éteint tout seul selon l'adresse).
 
@@ -51,9 +51,30 @@ Reportée à l'app du Play Store (décision du 22 décembre 2026).
 - Hors code : registre des traitements (modèle simple de la CNIL), comptes inactifs depuis deux ans (prévenir, puis supprimer), fuite de données à signaler sous 72 heures.
 - À fournir à ce moment-là : nom et adresse de contact. Âge minimum : 15 ans.
 
-## 3. Avant une publication sur les stores
+## 3. Application native et site
 
-- Nom de domaine propre (la vérification Android se fait à la racine du domaine), emballage Android (Trusted Web Activity), puis iPhone.
+En attente (décision du 22 décembre 2026) : d'abord les échanges sur la bêta.
+
+**Décidé**
+
+- Une vraie application, recodée, pas le site embarqué.
+- Budget possible : 10 € par mois. Il faudra un site avec son nom de domaine.
+
+**À trancher**
+
+- Outil pour les données : Firebase ou autre, à l'étude. Avis donné : garder Firebase (hors ligne inclus sur Android et iPhone, gratuit à cette échelle, comptes et Lecture déjà dessus, notifications Android par FCM dans tous les cas). Supabase : hors ligne à ajouter, 25 $ par mois après le forfait gratuit.
+- Nom définitif : il fixe le domaine et l'identifiant de l'app sur le Play Store, qui ne change plus ensuite.
+- Région de la base Firestore : à lire dans l'onglet Données, elle ne se change plus.
+
+**À prévoir**
+
+- Un seul code pour Android et iPhone (React Native avec Expo) : comptes, données et règles gardés, écrans réécrits.
+- Notifications : forfait Blaze pour Cloud Functions (plafond de dépense possible ; pour Firestore, une alerte seulement).
+- Changement d'adresse : chacun réinstalle l'app et se reconnecte, les fiches restent dans Firestore. Laisser à l'ancienne adresse une dernière version qui indique la nouvelle, sinon le service worker garde l'ancienne. Ajouter le domaine aux domaines autorisés d'Authentication, et à la clé Google Books si elle est limitée par site.
+- Site : présentation, confidentialité, suppression du compte, liens d'invitation qui ouvrent l'app (fichiers de vérification à la racine du domaine).
+
+**Avant de publier sur les stores**
+
 - Google Play : 12 testeurs pendant 14 jours, formulaire Sécurité des données, lien web de suppression du compte, catégorie « Style de vie » plutôt que « Social ».
 - App Store : l'app doit apporter plus que le site (notifications, partage, widget), sinon refus probable ; compte de démonstration.
 - Remplacer le serveur public de Photon, réservé aux recherches très occasionnelles.
