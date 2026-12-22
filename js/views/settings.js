@@ -1,5 +1,5 @@
-/* Réglages : compte (adresse, déconnexion), import des données de l'ancienne
-   version, sauvegarde JSON, sous-catégories (ajout, renommage, couleur, icône,
+/* Réglages : compte (adresse, déconnexion), échanges (pseudo, lien à partager,
+   comptes bloqués), import des données de l'ancienne version, sauvegarde JSON, sous-catégories (ajout, renommage, couleur, icône,
    ordre par glisser), thème, carte et itinéraire, exemples, mise à jour,
    attributions, zone dangereuse (double confirmation). Pas de texte
    d'explication : les libellés suffisent. */
@@ -7,19 +7,21 @@ import { icon } from '../components/icons.js';
 import { subBubble } from '../components/reco-card.js';
 import { openSheet, actionSheet, confirmSheet } from '../components/bottom-sheet.js';
 import { toast } from '../components/toast.js';
+import { choosePseudo, shareInvite, openBlocked } from '../components/contacts.js';
 import {
   getPref, setPref, subcats, subcat, addSubcat, updateSubcat, removeSubcat, reorderSubcats
 } from '../store/settings.js';
 import { allRecos, reassignSubcat } from '../store/recommendations.js';
 import { getFilters, setFilters } from '../store/filters.js';
 import { flushed } from '../store/cloud.js';
+import { myPseudo, blocked } from '../store/social.js';
 import {
   exportBackup, parseBackup, importMerge, importLocal, wipeAll, ImportError
 } from '../services/backup.js';
 import { currentUser } from '../services/account.js';
 import { legacySummary, deleteLegacy } from '../services/legacy.js';
 import { loadDemo, removeDemo, hasDemo } from '../services/demo.js';
-import { APP_VERSION, CATEGORIES, CATEGORY_KEYS, TAB_OF, SUBCAT_COLORS, PICKER_ICONS, MAP_STYLES, NAV_APPS } from '../config.js';
+import { APP_VERSION, IS_BETA, CATEGORIES, CATEGORY_KEYS, TAB_OF, SUBCAT_COLORS, PICKER_ICONS, MAP_STYLES, NAV_APPS } from '../config.js';
 import { esc, inkOn, longDate, clamp, haptic, isStandalone, lsGet, lsSet, plural } from '../utils.js';
 import { back } from '../router.js';
 
@@ -48,6 +50,20 @@ function subList() {
         ? `<span class="grip" aria-label="Réordonner ${esc(s.label)}" role="button">${icon('grip-vertical', { size: 20 })}</span>`
         : ''}
     </div>`).join('');
+}
+
+function socialSection() {
+  const pseudo = myPseudo();
+  const n = blocked().length;
+  return `
+    <section class="sgroup">
+      <h2 class="sgroup-title">Échanges</h2>
+      <div class="scard">
+        ${row({ act: 'pseudo', ico: 'at-sign', color: '#8A55C0', title: pseudo || 'Choisir un pseudo', chevron: true })}
+        ${pseudo ? row({ act: 'invite', ico: 'share', color: '#3A7BD5', title: 'Partager mon lien', chevron: true }) : ''}
+        ${n ? row({ act: 'blocked', ico: 'ban', color: '#8A8F98', title: 'Comptes bloqués', val: String(n), chevron: true }) : ''}
+      </div>
+    </section>`;
 }
 
 function legacySection() {
@@ -84,6 +100,8 @@ function render() {
         ${row({ act: 'logout', ico: 'log-out', color: '#D64532', title: 'Se déconnecter', danger: true, val: busy === 'logout' ? '<span class="spin" aria-label="Déconnexion"></span>' : '' })}
       </div>
     </section>
+
+    ${socialSection()}
 
     ${legacySection()}
 
@@ -144,7 +162,7 @@ function render() {
       <h2 class="sgroup-title">Application</h2>
       <div class="scard">
         ${!isStandalone() ? row({ act: 'install', ico: 'square-plus', color: '#5B6B7C', title: 'Installer sur l’écran d’accueil', chevron: true }) : ''}
-        ${row({ act: 'update', ico: 'refresh-cw', color: '#2F8FD8', title: 'Rechercher une mise à jour', val: `v${APP_VERSION}` })}
+        ${row({ act: 'update', ico: 'refresh-cw', color: '#2F8FD8', title: 'Rechercher une mise à jour', val: `v${APP_VERSION}${IS_BETA ? ' bêta' : ''}` })}
       </div>
     </section>
 
@@ -498,6 +516,9 @@ export default {
         case 'edit-sub': openSubEditor(subCat, t.dataset.key); break;
         case 'add-sub': openSubEditor(subCat, null); break;
         case 'logout': doLogout(); break;
+        case 'pseudo': choosePseudo(); break;
+        case 'invite': shareInvite(); break;
+        case 'blocked': openBlocked(); break;
         case 'import-local': doImportLocal(); break;
         case 'clear-local': clearLocal(); break;
         case 'demo-on': {

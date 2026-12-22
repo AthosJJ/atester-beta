@@ -6,6 +6,9 @@ rules_version = '2';
 //    (À tester : users/{uid}/apps/atester ; Lecture : users/{uid}/apps/lecture).
 //  - config/ (clé TMDB) est lisible par tout utilisateur connecté et n'est
 //    jamais modifiable depuis l'app : on la remplit dans la console.
+//  - Échanges d'À tester (2.3) : pseudos lisibles un par un ; contacts et envois
+//    lisibles par les deux comptes concernés seulement ; signalements lus
+//    dans la console seulement.
 //  - Tout le reste est refusé.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,6 +18,145 @@ service cloud.firestore {
     match /config/{document=**} {
       allow read: if request.auth != null;
       allow write: if false;
+    }
+
+    // ——— Échanges d'À tester ———
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function sent() { return request.resource.data; }
+
+    // Âge confirmé au choix du pseudo, noté dans l'espace privé de chacun.
+    function agreed() {
+      return get(/databases/$(database)/documents/users/$(me())/apps/atester).data.terms >= 1;
+    }
+    function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function linked(a, b) {
+      return get(/databases/$(database)/documents/apps/atester/links/$(pairId(a, b))).data.state == 'accepted';
+    }
+    function blockedBy(who) {
+      return exists(/databases/$(database)/documents/users/$(who)/apps/atester/blocks/$(me()));
+    }
+    function pseudoOf(uid) {
+      return get(/databases/$(database)/documents/profiles/$(uid)).data.pseudo;
+    }
+
+    // Pseudos : un par compte, unique. Lisibles un par un, jamais en liste.
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && sent().keys().hasOnly(['uid']) && sent().uid == me()
+        && getAfter(/databases/$(database)/documents/profiles/$(me())).data.pseudo.lower() == name;
+      allow delete: if signedIn() && resource.data.uid == me()
+        && (!existsAfter(/databases/$(database)/documents/profiles/$(me()))
+          || getAfter(/databases/$(database)/documents/profiles/$(me())).data.pseudo.lower() != name);
+    }
+    match /profiles/{uid} {
+      function nameOk() {
+        return sent().keys().hasOnly(['pseudo'])
+          && sent().pseudo.matches('^[A-Za-z0-9._-]{3,20}$')
+          && getAfter(/databases/$(database)/documents/usernames/$(sent().pseudo.lower())).data.uid == uid;
+      }
+      function freed() {
+        return resource.data.pseudo.lower() == sent().pseudo.lower()
+          || !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.pseudo.lower()));
+      }
+      allow get: if signedIn();
+      allow create: if signedIn() && me() == uid && agreed() && nameOk();
+      allow update: if signedIn() && me() == uid && nameOk() && freed();
+      allow delete: if signedIn() && me() == uid
+        && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.pseudo.lower()));
+    }
+
+    match /apps/atester {
+
+      // Contacts : une demande, puis l'accord de l'autre. Identifiant = les
+      // deux comptes, triés : une seule demande possible par paire.
+      match /links/{id} {
+        function pair() { return sent().members; }
+        function named(m) { return [pseudoOf(m[0]), pseudoOf(m[1])]; }
+        allow read: if signedIn() && me() in resource.data.members;
+        allow create: if signedIn() && agreed()
+          && sent().keys().hasOnly(['members', 'by', 'state', 'pseudos', 'at'])
+          && pair().size() == 2 && pair()[0] < pair()[1]
+          && id == pair()[0] + '_' + pair()[1]
+          && me() in pair() && sent().by == me()
+          && sent().state == 'pending' && sent().at == request.time
+          && sent().pseudos == named(pair())
+          && !blockedBy(pair()[0] == me() ? pair()[1] : pair()[0]);
+        allow update: if signedIn() && me() in resource.data.members && resource.data.by != me()
+          && resource.data.state == 'pending' && sent().state == 'accepted' && agreed()
+          && sent().diff(resource.data).affectedKeys().hasOnly(['state', 'at'])
+          && sent().at == request.time;
+        // Un pseudo a changé : le contact reprend les deux pseudos actuels.
+        allow update: if signedIn() && me() in resource.data.members
+          && sent().diff(resource.data).affectedKeys().hasOnly(['pseudos'])
+          && sent().pseudos == named(resource.data.members);
+        allow delete: if signedIn() && me() in resource.data.members;
+      }
+
+      // Une reco envoyée et la conversation qui la suit : un seul document.
+      match /shares/{id} {
+        function itemOk(i) {
+          return i.keys().hasOnly(['category', 'sub', 'title', 'link', 'details'])
+            && i.category in ['place', 'screen', 'podcast', 'book']
+            && i.title is string && i.title.size() > 0 && i.title.size() <= 200
+            && i.sub is string && i.sub.size() <= 60
+            && i.link is string && i.link.size() <= 2000
+            && i.details is string && i.details.size() <= 6000;
+        }
+        function touched() { return sent().lastBy == me() && sent().lastAt == request.time; }
+        // Un message : signé, avec un texte ou une note.
+        function said(m) {
+          return m.keys().hasOnly(['by', 'text', 'rating', 'at']) && m.by == me()
+            && m.text is string && m.text.size() <= 500
+            && m.rating is int && m.rating >= 0 && m.rating <= 5
+            && (m.text.size() > 0 || m.rating > 0)
+            && m.at is timestamp;
+        }
+        // Une reco à découvrir, ou un avis donné à la personne qui l'avait conseillée.
+        function opens() {
+          return (sent().kind == 'reco' && sent().thread == [])
+            || (sent().kind == 'avis' && sent().text == '' && sent().thread.size() == 1 && said(sent().thread[0]));
+        }
+        // Un message de plus, à la suite des autres qui ne changent pas.
+        function oneMore() {
+          let before = resource.data.thread;
+          let after = sent().thread;
+          return after.size() == before.size() + 1 && after.size() <= 100
+            && (before.size() == 0 || after[0:before.size()] == before)
+            && said(after[after.size() - 1]);
+        }
+        allow read: if signedIn() && me() in resource.data.members;
+        allow create: if signedIn() && agreed()
+          && sent().keys().hasOnly(['kind', 'members', 'item', 'text', 'added', 'thread', 'at', 'lastAt', 'lastBy'])
+          && sent().members.size() == 2 && sent().members[0] == me()
+          && linked(me(), sent().members[1])
+          && itemOk(sent().item)
+          && sent().text is string && sent().text.size() <= 500
+          && sent().added == false && opens()
+          && sent().at == request.time && touched();
+        // Le destinataire l'ajoute à sa liste.
+        allow update: if signedIn() && me() == resource.data.members[1]
+          && sent().diff(resource.data).affectedKeys().hasOnly(['added']) && sent().added == true;
+        // L'un des deux répond, tant qu'ils sont en contact.
+        allow update: if signedIn() && me() in resource.data.members
+          && linked(resource.data.members[0], resource.data.members[1])
+          && sent().diff(resource.data).affectedKeys().hasOnly(['thread', 'lastAt', 'lastBy'])
+          && touched() && oneMore();
+        allow delete: if signedIn() && me() in resource.data.members;
+      }
+
+      // Signalements : l'app les écrit, ils ne se lisent que dans la console.
+      match /reports/{id} {
+        allow create: if signedIn()
+          && sent().keys().hasOnly(['by', 'about', 'share', 'reason', 'text', 'copy', 'at'])
+          && sent().by == me() && sent().about is string && sent().about != me()
+          && sent().share is string && sent().share.size() <= 60
+          && sent().reason in ['illicite', 'harcelement', 'indesirable', 'autre']
+          && sent().text is string && sent().text.size() <= 500
+          && sent().copy is string && sent().copy.size() <= 60000
+          && sent().at == request.time;
+      }
     }
   }
 }

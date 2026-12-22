@@ -1,6 +1,7 @@
 /* Fiche d'une personne : statistiques, boutons ronds (ses lieux sur la carte,
    ajouter une recommandation de…, photo et couleur, plus), filtre de statut
-   commun et trois sections repliables. Menu : renommer, fusionner, supprimer. */
+   commun et sections repliables. Menu : renommer, contact, fusionner, bloquer,
+   supprimer. */
 import { icon } from '../components/icons.js';
 import { avatar, personChip } from '../components/person-avatar.js';
 import { recoRow } from '../components/reco-card.js';
@@ -8,11 +9,13 @@ import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.js';
 import { openSheet, actionSheet, confirmSheet, promptSheet } from '../components/bottom-sheet.js';
 import { cropPhoto } from '../components/photo-crop.js';
+import { openAddContact, cancelRequest, removeContact, block } from '../components/contacts.js';
 import { toast } from '../components/toast.js';
 import {
   getPerson, allPersons, personStats, renamePerson, setPersonColor, setPersonPhoto, mergePersons,
   soleRecos, deletePerson, restorePerson, searchPersons
 } from '../store/persons.js';
+import { contactFor, askedFor } from '../store/social.js';
 import { on } from '../store/events.js';
 import { recosByPerson } from '../store/recommendations.js';
 import { sortRecos } from '../store/filters.js';
@@ -37,6 +40,7 @@ function render() {
     return;
   }
   const s = personStats(p.id);
+  const pseudo = (contactFor(p.id) || askedFor(p.id))?.pseudo;
   const all = recosByPerson(p.id);
   const shown = sortRecos(all.filter((r) => statusFilter === 'all' || r.status === statusFilter), 'recent');
   navbar.querySelector('.navbar-title').textContent = p.name;
@@ -70,6 +74,7 @@ function render() {
         ${avatar(p, 104)}<span class="phero-cam" aria-hidden="true">${icon('camera', { size: 16, stroke: 2.4 })}</span>
       </button>
       <h1>${esc(p.name)}</h1>
+      ${pseudo ? `<p class="since">@${esc(pseudo)}</p>` : ''}
       <p class="since">${s.last ? `Dernière recommandation ${esc(relDate(s.last))}` : 'Aucune recommandation pour l’instant'}</p>
     </header>
     <div class="stats">
@@ -215,13 +220,23 @@ async function remove(p) {
 }
 
 async function more(p) {
+  const contact = contactFor(p.id);
+  const asked = askedFor(p.id);
   const actions = [{ label: 'Renommer', value: 'rename', icon: 'pencil' }];
   if (!p.isMe) {
+    if (contact) actions.push({ label: 'Retirer des contacts', value: 'uncontact', icon: 'user-minus' });
+    else if (asked) actions.push({ label: 'Annuler la demande', value: 'cancel', icon: 'user-minus' });
+    else actions.push({ label: 'Ajouter en contact', value: 'contact', icon: 'user-plus' });
     actions.push({ label: 'Fusionner avec une autre personne', value: 'merge', icon: 'git-merge' });
+    if (contact) actions.push({ label: 'Bloquer', value: 'block', icon: 'ban', danger: true });
     actions.push({ label: 'Supprimer', value: 'delete', icon: 'trash-2', danger: true });
   }
   const v = await actionSheet({ title: p.name, actions });
   if (v === 'rename') rename(p);
+  if (v === 'contact') openAddContact({ personId: p.id });
+  if (v === 'cancel') cancelRequest(asked.uid);
+  if (v === 'uncontact') removeContact(contact.uid);
+  if (v === 'block') block(contact.uid);
   if (v === 'merge') merge(p);
   if (v === 'delete') remove(p);
 }

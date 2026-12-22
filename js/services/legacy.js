@@ -2,6 +2,7 @@
    Dexie, lue ici directement pour l'import dans le compte, puis supprimée à
    la demande. Elle n'est jamais modifiée : tant qu'on ne la vide pas, les
    données restent intactes sur l'appareil. */
+import { IS_BETA } from '../config.js';
 import { lsGet, lsSet } from '../utils.js';
 
 const NAME = 'a-tester';
@@ -9,6 +10,7 @@ const STORES = ['recommendations', 'persons', 'meta'];
 
 /* Ouvre la base si elle existe, sans jamais la créer. */
 function open() {
+  if (IS_BETA) return Promise.resolve(null); // cette base est celle de la version publiée
   return new Promise((resolve) => {
     let req;
     try { req = indexedDB.open(NAME); } catch { resolve(null); return; }

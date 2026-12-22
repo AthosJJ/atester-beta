@@ -4,9 +4,12 @@
    ressort. */
 import { TABS } from '../config.js';
 import { icon } from './icons.js';
+import { plural } from '../utils.js';
 
 let bar = null;
 let current = null;
+
+export const badge = (n) => (n ? `<span class="badge" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : '');
 
 const tabHtml = (t) => `
   <a class="tab" href="#/${t.route}" data-tab="${t.route}" aria-label="${t.label}" title="${t.label}">${icon(t.icon, { size: 26 })}</a>`;
@@ -43,6 +46,17 @@ export function setActiveTab(route) {
     else a.removeAttribute('aria-current');
   });
   moveBlob(!first);
+}
+
+/* Pastille de nouveautés sur un onglet (0 : aucune). */
+export function setTabBadge(route, n) {
+  const tab = bar?.querySelector(`.tab[data-tab="${route}"]`);
+  if (!tab || Number(tab.dataset.n || 0) === n) return;
+  const { label } = TABS.find((t) => t.route === route);
+  tab.dataset.n = n;
+  tab.setAttribute('aria-label', n ? `${label}, ${plural(n, ['nouveauté', 'nouveautés'])}` : label);
+  tab.querySelector('.badge')?.remove();
+  if (n) tab.insertAdjacentHTML('beforeend', badge(n));
 }
 
 export function showTabbar(show) {

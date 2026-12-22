@@ -23,7 +23,7 @@ const served = ['index.html', 'manifest.webmanifest',
 
 const missing = served.filter((p) => !listed.has(p));
 const extra = [...listed].filter((p) => !existsSync(join(ROOT, p)));
-const cacheVersion = (sw.match(/CACHE_VERSION = 'a-tester-v([^']+)'/) || [])[1];
+const cacheVersion = (sw.match(/CACHE_VERSION = '([^']+)'/) || [])[1];
 const appVersion = (readFileSync(join(ROOT, 'js', 'config.js'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
 
 /* SDK Firebase : chaque URL importée par l'app est pré-cachée, une seule version. */

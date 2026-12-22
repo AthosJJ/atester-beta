@@ -1,5 +1,6 @@
 /* Abonnements des vues : la couche store/ émet, les vues écoutent.
    Événements : 'change' (données), 'meta' (réglages), 'filters' (onglet),
+   'social' (contacts et envois), 'merged' (deux personnes réunies),
    'position' (géolocalisation), 'online' (réseau). */
 
 const listeners = new Map();

@@ -7,11 +7,14 @@
    le réseau.
    Publier une version = incrémenter CACHE_VERSION (et APP_VERSION dans js/config.js).
    Vérifier la liste : node tools/check-sw.mjs */
-const CACHE_VERSION = 'a-tester-v2.2.3';
-const TILE_CACHE = 'a-tester-tiles-ofm'; // 1.2 : tuiles OpenFreeMap et OSM (l'ancien cache CARTO est purgé)
-const MAP_CACHE = 'a-tester-map';        // styles, polices et icônes de la carte
+const CACHE_VERSION = '2.3.0';
+// La bêta partage le domaine de la version publiée : chacune ses caches (js/config.js).
+const PREFIX = /^\/atester-beta\//i.test(self.location.pathname) ? 'atester-beta-' : 'a-tester-';
+const SHELL_CACHE = `${PREFIX}v${CACHE_VERSION}`;
+const TILE_CACHE = `${PREFIX}tiles-ofm`; // 1.2 : tuiles OpenFreeMap et OSM (l'ancien cache CARTO est purgé)
+const MAP_CACHE = `${PREFIX}map`;        // styles, polices et icônes de la carte
 const MAP_HOST = 'tiles.openfreemap.org';
-const IMG_CACHE = 'a-tester-images';     // 2.0 : pochettes de podcasts seulement (plus d'affiches TMDB)
+const IMG_CACHE = `${PREFIX}images`;     // 2.0 : pochettes de podcasts seulement (plus d'affiches TMDB)
 const MAX_TILES = 500;
 const MAX_IMAGES = 300;
 
@@ -39,6 +42,7 @@ const SHELL = [
   './js/store/persons.js',
   './js/store/recommendations.js',
   './js/store/settings.js',
+  './js/store/social.js',
   './js/services/account.js',
   './js/services/backup.js',
   './js/services/books.js',
@@ -59,7 +63,9 @@ const SHELL = [
   './js/services/viewport.js',
   './js/views/add.js',
   './js/views/content-tab.js',
+  './js/views/conversation.js',
   './js/views/empty.js',
+  './js/views/exchanges.js',
   './js/views/hints.js',
   './js/views/login.js',
   './js/views/person-detail.js',
@@ -71,6 +77,7 @@ const SHELL = [
   './js/views/settings.js',
   './js/components/bottom-sheet.js',
   './js/components/celebrate.js',
+  './js/components/contacts.js',
   './js/components/directions.js',
   './js/components/filter-sheet.js',
   './js/components/icons.js',
@@ -79,6 +86,7 @@ const SHELL = [
   './js/components/rating.js',
   './js/components/reco-actions.js',
   './js/components/reco-card.js',
+  './js/components/send.js',
   './js/components/swipe.js',
   './js/components/tabbar.js',
   './js/components/toast.js',
@@ -108,7 +116,7 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   // cache:'reload' contourne le cache HTTP : jamais d'ancien fichier dans le nouveau cache.
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll([...SHELL, ...SDK].map((url) => new Request(url, { cache: 'reload' }))))
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll([...SHELL, ...SDK].map((url) => new Request(url, { cache: 'reload' }))))
   );
   // Pas de skipWaiting ici : l'app affiche « Nouvelle version disponible — Recharger ».
 });
@@ -121,12 +129,23 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((k) => k.startsWith('a-tester-') && ![CACHE_VERSION, TILE_CACHE, MAP_CACHE, IMG_CACHE].includes(k))
+        .filter((k) => k.startsWith(PREFIX) && ![SHELL_CACHE, TILE_CACHE, MAP_CACHE, IMG_CACHE].includes(k))
         .map((k) => caches.delete(k))))
+      .then(dropOldShell)
       .then(purgeTmdb)
       .then(() => self.clients.claim())
   );
 });
+
+/* Bêta : jusqu'à la 2.0.2, sa coquille portait un nom de la version publiée.
+   Elle se reconnaît à ses fichiers, rangés sous l'adresse de cette app-ci. */
+async function dropOldShell() {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith('a-tester-v') || name === SHELL_CACHE) continue;
+    const [first] = await (await caches.open(name)).keys();
+    if (first?.url.startsWith(self.registration.scope)) await caches.delete(name);
+  }
+}
 
 /* 2.0 : les affiches TMDB gardées par les versions précédentes sont retirées. */
 async function purgeTmdb() {
@@ -163,23 +182,24 @@ self.addEventListener('fetch', (event) => {
 
 /* SDK Firebase : la copie pré-cachée, sinon le réseau. */
 async function fromSdk(req) {
-  const hit = await caches.match(req.url, { cacheName: CACHE_VERSION });
+  const hit = await caches.match(req.url, { cacheName: SHELL_CACHE });
   return hit || fetch(req);
 }
 
 async function fromShell(req) {
   if (req.mode === 'navigate') {
-    const page = await caches.match('./index.html', { cacheName: CACHE_VERSION });
+    const page = await caches.match('./index.html', { cacheName: SHELL_CACHE });
     if (page) return page;
     return fetch(req);
   }
-  const hit = await caches.match(req, { ignoreSearch: true });
+  // Dans ma coquille seulement : une autre version peut encore avoir la sienne.
+  const hit = await caches.match(req, { ignoreSearch: true, cacheName: SHELL_CACHE });
   if (hit) return hit;
   try {
     const res = await fetch(req);
     if (res.ok && res.type === 'basic') {
       const copy = res.clone();
-      caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+      caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy));
     }
     return res;
   } catch {

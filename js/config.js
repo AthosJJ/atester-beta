@@ -1,8 +1,16 @@
 /* Configuration : catégories, sous-catégories par défaut, libellés, palettes.
-   APP_VERSION doit suivre CACHE_VERSION de sw.js (a-tester-vX.Y.Z). */
+   APP_VERSION doit suivre CACHE_VERSION de sw.js. */
 
-export const APP_VERSION = '2.2.3';
+export const APP_VERSION = '2.3.0';
 export const APP_ID = 'a-tester';
+
+/* La bêta est servie depuis /atester-beta/, sur le même domaine que la version
+   publiée. Session, cache Firestore, stockage local et caches y portent un
+   autre nom (aussi dans index.html et sw.js) : dans un même navigateur, l'une
+   ne touche jamais à ce que garde l'autre. */
+export const IS_BETA = /^\/atester-beta\//i.test(location.pathname);
+export const LOCAL_PREFIX = IS_BETA ? 'atester-beta:' : 'a-tester:';
+export const CACHE_PREFIX = IS_BETA ? 'atester-beta-' : 'a-tester-';
 export const SCHEMA_VERSION = 1;
 
 export const API_TIMEOUT = 8000;        // délai maximal d'un appel externe
@@ -53,6 +61,12 @@ export const STATUS_KEYS = ['todo', 'done', 'dropped'];
 export const MIXED = {
   noun: ['titre', 'titres'],
   status: { todo: 'À découvrir', done: 'Découvert', dropped: 'Pas pour moi' }
+};
+
+/* « Léna a vu ton film » : ce que lit la personne qui avait conseillé la fiche. */
+export const TOLD = {
+  place: 'a testé ton adresse', book: 'a lu ton livre', podcast: 'a écouté ton podcast', screen: 'a vu ta recommandation',
+  film: 'a vu ton film', serie: 'a vu ta série', documentaire: 'a vu ton documentaire'
 };
 
 export const DEFAULT_SUBCATEGORIES = {

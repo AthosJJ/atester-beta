@@ -1,0 +1,292 @@
+/* Contacts : choix du pseudo, ajout par pseudo exact ou par lien, réponse à une
+   demande, « Qui est @marc ? », retrait et blocage. */
+import { icon } from './icons.js';
+import { personChip } from './person-avatar.js';
+import { openSheet, actionSheet, confirmSheet } from './bottom-sheet.js';
+import { toast } from './toast.js';
+import {
+  isOpen, myPseudo, cleanPseudo, pseudoError, claimPseudo, socialMessage, findAccount, linkWith, isBlocked, blocked,
+  askContact, acceptContact, dropContact, blockAccount, unblockAccount, contactOf, contactFor, setPerson
+} from '../store/social.js';
+import { allPersons, createPerson, findByName, searchPersons, recentPersons } from '../store/persons.js';
+import { currentUid } from '../store/cloud.js';
+import { esc, norm, copyText, haptic } from '../utils.js';
+
+const at = (pseudo) => '@' + pseudo;
+
+/* Champ « @pseudo » : pas de majuscule ni de correction automatiques. */
+const pseudoField = (value = '', placeholder = 'pseudo') => `
+  <label class="field">
+    <span class="at-wrap"><span class="lead" aria-hidden="true">@</span>
+      <input class="input" type="text" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="24" aria-label="Pseudo"
+        autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></span>
+    <p class="need-msg" role="alert" hidden></p>
+  </label>`;
+
+/* Message sous le champ ; vide : il disparaît. */
+function say(sheet, text) {
+  const msg = sheet.body.querySelector('.need-msg');
+  msg.textContent = text;
+  msg.hidden = !text;
+  if (!text) return;
+  const input = sheet.body.querySelector('.input');
+  input.classList.remove('shake');
+  void input.offsetWidth;
+  input.classList.add('shake');
+}
+
+/* Une seule demande à la fois : le bouton tourne, puis dit ce qui bloque. */
+async function working(btn, task) {
+  if (btn.classList.contains('busy')) return;
+  btn.classList.add('busy');
+  try { await task(); } finally { btn.classList.remove('busy'); }
+}
+
+/* Pseudo lu dans le champ. Accents et espaces sont retirés dans le champ même,
+   pour que la personne voie ce qui sera enregistré. */
+function readPseudo(sheet) {
+  const input = sheet.body.querySelector('.input');
+  const typed = input.value.trim().replace(/^@+/, '');
+  const pseudo = cleanPseudo(typed);
+  if (!pseudo) { say(sheet, 'Écris un pseudo.'); return null; }
+  if (pseudo !== typed) { input.value = pseudo; say(sheet, 'Sans accent ni espace : comme ça ?'); return null; }
+  const error = pseudoError(pseudo);
+  if (error) { say(sheet, error); return null; }
+  say(sheet, '');
+  return pseudo;
+}
+
+/* Premier choix (avec l'âge) ou changement de pseudo. Se résout à vrai si le
+   pseudo est enregistré. */
+export function choosePseudo() {
+  const first = !isOpen();
+  return new Promise((resolve) => {
+    let done = false;
+    const s = openSheet({
+      title: first ? 'Choisis ton pseudo' : 'Changer de pseudo',
+      body: pseudoField(myPseudo(), 'ton.pseudo')
+        + (first ? '<div class="switch-row"><span>J’ai 15 ans ou plus</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="J’ai 15 ans ou plus"></button></div>' : ''),
+      foot: `<button type="button" class="btn btn-primary" data-ok>${icon('check', { size: 20, stroke: 2.6 })}${first ? 'Activer' : 'Enregistrer'}</button>`,
+      onClose: () => resolve(done)
+    });
+    const age = s.body.querySelector('.switch');
+    const row = s.body.querySelector('.switch-row');
+    row?.addEventListener('click', () => { age.setAttribute('aria-checked', String(age.getAttribute('aria-checked') !== 'true')); haptic(); });
+    const ok = s.foot.querySelector('[data-ok]');
+    const submit = () => working(ok, async () => {
+      const pseudo = readPseudo(s);
+      if (!pseudo) return;
+      if (age && age.getAttribute('aria-checked') !== 'true') {
+        row.classList.remove('need');
+        void row.offsetWidth;
+        row.classList.add('need');
+        return;
+      }
+      if (pseudo === myPseudo()) { s.close('ok'); return; }
+      try {
+        await claimPseudo(pseudo);
+        done = true;
+        s.close('ok');
+        toast(`Ton pseudo : ${at(pseudo)}`, { icon: 'at-sign' });
+      } catch (err) { say(s, socialMessage(err) + '.'); }
+    });
+    ok.addEventListener('click', submit);
+    s.body.querySelector('.input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  });
+}
+
+/* Avant tout échange : le pseudo existe, ou on le choisit maintenant. */
+export const ensurePseudo = async () => isOpen() || choosePseudo();
+
+/* ——— Ajouter un contact ——— */
+
+const inviteUrl = () => `${location.origin}${location.pathname}#/ajouter/${encodeURIComponent(myPseudo())}`;
+
+/* Le lien s'ouvre dans le navigateur, pas dans l'app installée sur iPhone : le
+   texte donne aussi le pseudo. */
+export async function shareInvite() {
+  const text = `Ajoute-moi dans À tester : ${at(myPseudo())}`;
+  const url = inviteUrl();
+  try {
+    if (navigator.share) { await navigator.share({ text, url }); return; }
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+  }
+  const ok = await copyText(`${text}\n${url}`);
+  toast(ok ? 'Lien copié' : 'Partage indisponible', { icon: 'copy' });
+}
+
+export async function openAddContact({ pseudo = '', personId = null } = {}) {
+  if (!(await ensurePseudo())) return;
+  const s = openSheet({
+    title: 'Ajouter un contact',
+    body: `${pseudoField(pseudo)}
+      <button type="button" class="btn btn-secondary block sm invite" data-invite>${icon('share', { size: 17 })}Partager mon lien<span class="muted">${esc(at(myPseudo()))}</span></button>`,
+    foot: `<button type="button" class="btn btn-primary" data-ok>${icon('user-plus', { size: 20 })}Ajouter</button>`
+  });
+  const ok = s.foot.querySelector('[data-ok]');
+  const submit = () => working(ok, async () => {
+    const wanted = readPseudo(s);
+    if (!wanted) return;
+    try {
+      const account = await findAccount(wanted);
+      if (!account) { say(s, 'Aucun compte avec ce pseudo.'); return; }
+      if (account.uid === currentUid()) { say(s, 'C’est ton pseudo.'); return; }
+      const link = linkWith(account.uid);
+      if (link?.state === 'accepted') { say(s, 'Déjà dans tes contacts.'); return; }
+      if (link?.mine) { say(s, 'Demande déjà envoyée.'); return; }
+      if (isBlocked(account.uid)) {
+        if (!(await confirmSheet({ title: `Débloquer ${at(account.pseudo)} ?`, confirm: 'Débloquer', icon: 'user-plus' }))) return;
+        await unblockAccount(account.uid);
+      }
+      if (link) await acceptContact(account.uid); // l'autre avait déjà demandé
+      else await askContact(account);
+      if (personId) setPerson(account.uid, personId);
+      s.close('ok');
+      if (!contactOf(account.uid).person) await askWho(account.uid, account.pseudo);
+      const name = contactOf(account.uid).person?.name || at(account.pseudo);
+      toast(link ? `${name} est dans tes contacts` : `Demande envoyée à ${name}`, { icon: 'check', tone: 'ok' });
+    } catch (err) {
+      say(s, err.kind === 'refused' ? 'Demande impossible.' : socialMessage(err) + '.');
+    }
+  });
+  ok.addEventListener('click', submit);
+  s.body.querySelector('.input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  s.body.querySelector('[data-invite]').addEventListener('click', shareInvite);
+}
+
+/* ——— « Qui est @marc ? » ———
+   La personne de ma liste qui correspond : ses recos iront sous son nom. */
+export function askWho(account, known = '') {
+  const pseudo = contactOf(account).pseudo || known;
+  const word = pseudo.replace(/[._-]+/g, ' ').replace(/\d+/g, '').trim().split(' ')[0] || pseudo; // « marc.d » → « marc »
+  const free = (p) => !p.isMe && !takenBy(p.id, account);
+  // « zoe » propose Zoé ; « marcdupont » propose Marc.
+  const opens = (p) => { const n = norm(p.name).split(' ')[0]; return n.length > 2 && norm(word).startsWith(n); };
+  const like = [...searchPersons(word), ...allPersons().filter(opens)].filter(free);
+  const guess = like[0]?.name || word.charAt(0).toUpperCase() + word.slice(1);
+  return new Promise((resolve) => {
+    let result = null;
+    const s = openSheet({
+      title: `Qui est ${at(pseudo)} ?`,
+      body: `
+        <label class="field"><input class="input" type="text" value="${esc(guess)}" placeholder="Prénom ou surnom" aria-label="Prénom ou surnom" maxlength="40"
+          autocomplete="off" autocapitalize="words" enterkeyhint="done"><p class="need-msg" role="alert" hidden></p></label>
+        <div class="who-chips"></div>`,
+      foot: `<button type="button" class="btn btn-primary" data-ok>${icon('check', { size: 20, stroke: 2.6 })}Valider</button>`,
+      onClose: () => resolve(result)
+    });
+    const input = s.body.querySelector('.input');
+    const chips = s.body.querySelector('.who-chips');
+    const paint = () => {
+      const picked = findByName(input.value)?.id;
+      const others = recentPersons(allPersons().length).filter(free);
+      const list = [...new Set([...like, ...others])].slice(0, 12);
+      chips.innerHTML = list.map((p) => personChip(p, { pressed: p.id === picked, attrs: `data-id="${esc(p.id)}"` })).join('');
+    };
+    paint();
+    input.addEventListener('input', paint);
+    chips.addEventListener('click', (e) => {
+      const p = allPersons().find((x) => x.id === e.target.closest('[data-id]')?.dataset.id);
+      if (!p) return;
+      input.value = p.name;
+      haptic();
+      paint();
+    });
+    const submit = async () => {
+      const name = input.value.trim();
+      if (!name) return;
+      const p = await createPerson(name); // la personne qui porte déjà ce nom, sinon une nouvelle
+      if (!free(p)) { say(s, p.isMe ? 'Moi, c’est toi.' : `${p.name} est déjà un autre contact.`); return; }
+      result = p.id;
+      setPerson(account, p.id);
+      s.close('ok');
+    };
+    s.foot.querySelector('[data-ok]').addEventListener('click', submit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  });
+}
+
+/* Personne déjà rattachée à un autre contact. */
+function takenBy(personId, except) {
+  const c = contactFor(personId);
+  return Boolean(c && c.uid !== except);
+}
+
+/* ——— Répondre, retirer, bloquer ——— */
+
+/* Un geste sur un contact, avec un message clair s'il échoue. */
+async function act(task, message, opts = {}) {
+  try {
+    await task();
+    if (message) toast(message, { icon: 'check', ...opts });
+    return true;
+  } catch (err) {
+    toast(socialMessage(err), { icon: err.kind === 'offline' ? 'wifi-off' : 'triangle-alert' });
+    return false;
+  }
+}
+
+export async function accept(account) {
+  if (!(await act(() => acceptContact(account)))) return;
+  haptic();
+  if (!contactOf(account).person) await askWho(account);
+  toast(`${contactOf(account).name} est dans tes contacts`, { icon: 'check', tone: 'ok' });
+}
+
+export async function decline(account) {
+  const c = contactOf(account);
+  const v = await actionSheet({
+    title: `Demande de ${at(c.pseudo)}`,
+    actions: [{ label: 'Refuser', value: 'no', icon: 'x' }, { label: 'Refuser et bloquer', value: 'block', icon: 'ban', danger: true }]
+  });
+  if (v === 'no') act(() => dropContact(account), 'Demande refusée', { icon: 'x' });
+  if (v === 'block') act(() => blockAccount(account), 'Compte bloqué', { icon: 'ban' });
+}
+
+export async function cancelRequest(account) {
+  const c = contactOf(account);
+  const v = await actionSheet({ title: `Demande à ${at(c.pseudo)}`, actions: [{ label: 'Annuler la demande', value: 'drop', icon: 'user-minus', danger: true }], cancel: 'Fermer' });
+  if (v === 'drop') act(() => dropContact(account), 'Demande annulée', { icon: 'user-minus' });
+}
+
+export async function removeContact(account) {
+  const c = contactOf(account);
+  const ok = await confirmSheet({ title: `Retirer ${c.name} de tes contacts ?`, confirm: 'Retirer', danger: true, icon: 'user-minus' });
+  return ok && act(() => dropContact(account), 'Contact retiré', { icon: 'user-minus' });
+}
+
+/* said : ce qui vient d'être fait (un signalement), rappelé en titre. */
+export async function block(account, said = '') {
+  const c = contactOf(account);
+  const ask = `Bloquer ${c.name} ?`;
+  const ok = await confirmSheet({
+    title: said || ask, message: `${said ? ask + ' ' : ''}Vos échanges seront masqués.`, confirm: 'Bloquer', cancel: said ? 'Non' : undefined, danger: true, icon: 'ban'
+  });
+  return ok && act(() => blockAccount(account), 'Compte bloqué', { icon: 'ban' });
+}
+
+/* Contact sans personne rattachée : il n'a pas de fiche où trouver ces choix. */
+export async function contactMenu(account) {
+  const v = await actionSheet({
+    title: contactOf(account).name,
+    actions: [
+      { label: 'Qui est-ce ?', value: 'who', icon: 'user', primary: true },
+      { label: 'Retirer des contacts', value: 'remove', icon: 'user-minus' },
+      { label: 'Bloquer', value: 'block', icon: 'ban', danger: true }
+    ]
+  });
+  if (v === 'who') askWho(account);
+  if (v === 'remove') removeContact(account);
+  if (v === 'block') block(account);
+}
+
+/* Comptes bloqués (réglages) : toucher un pseudo le débloque. */
+export async function openBlocked() {
+  const v = await actionSheet({
+    title: 'Débloquer',
+    actions: blocked().map((b) => ({ label: at(b.pseudo), value: b.uid })),
+    cancel: 'Fermer'
+  });
+  if (v) act(() => unblockAccount(v), 'Compte débloqué');
+}

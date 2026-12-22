@@ -213,8 +213,8 @@ export function actionSheet({ title = '', message = '', actions = [], cancel = '
   });
 }
 
-export async function confirmSheet({ title = '', message = '', confirm = 'Confirmer', danger = false, icon: ico } = {}) {
-  const v = await actionSheet({ title, message, actions: [{ label: confirm, value: true, danger, primary: !danger, icon: ico }] });
+export async function confirmSheet({ title = '', message = '', confirm = 'Confirmer', cancel, danger = false, icon: ico } = {}) {
+  const v = await actionSheet({ title, message, cancel, actions: [{ label: confirm, value: true, danger, primary: !danger, icon: ico }] });
   return v === true;
 }
 

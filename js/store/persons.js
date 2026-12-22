@@ -159,6 +159,7 @@ export async function mergePersons(sourceId, targetId) {
   cacheRecos(affected);
   drop(sourceId);
   commit([...recoOps(affected), { type: 'delete', col: 'persons', id: sourceId }]);
+  emit('merged', { from: sourceId, to: targetId });
   emit('change', { type: 'merge', ids: [targetId] });
   return affected.length;
 }

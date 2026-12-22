@@ -31,8 +31,8 @@ export function namesText(persons, max = 2) {
 /* Initiales sous les affiches : « P · M » */
 export const initialsText = (persons) => persons.map((p) => (p.isMe ? 'Moi' : initials(p.name))).join(' · ');
 
-export function personChip(p, { pressed = false, count = null, off = false, attrs = '' } = {}) {
+export function personChip(p, { pressed = false, count = null, off = false, label = displayName(p), attrs = '' } = {}) {
   return `<button type="button" class="pchip${off ? ' off' : ''}" aria-pressed="${pressed}" style="--c:${p.color};--ci:${inkOn(p.color, { text: true })}" ${attrs}>
-    ${avatar(p, 32)}<span>${esc(displayName(p))}</span>${count != null ? `<span class="count">${count}</span>` : ''}${icon('check', { size: 16, cls: 'check', stroke: 3 })}
+    ${avatar(p, 32)}<span>${esc(label)}</span>${count != null ? `<span class="count">${count}</span>` : ''}${icon('check', { size: 16, cls: 'check', stroke: 3 })}
   </button>`;
 }

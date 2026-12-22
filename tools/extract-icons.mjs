@@ -25,6 +25,8 @@ const NAMES = [
   'file-json', 'cloud-off', 'maximize', 'compass', 'circle-dot', 'message-circle',
   // Compte et synchronisation
   'log-out', 'mail', 'cloud-upload',
+  // Contacts et envois
+  'inbox', 'send', 'at-sign', 'user-minus', 'ban', 'flag',
   // Sous-catégories par défaut
   'utensils', 'wine', 'coffee', 'croissant', 'landmark', 'trees', 'shopping-bag', 'bed',
   'film', 'tv', 'video', 'scroll-text', 'flask-conical', 'briefcase', 'laugh', 'trophy', 'sprout', 'mic',

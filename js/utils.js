@@ -1,5 +1,5 @@
 /* Petits utilitaires partagés : DOM, texte, dates, couleurs, stockage local. */
-import { AVATAR_COLORS } from './config.js';
+import { AVATAR_COLORS, LOCAL_PREFIX } from './config.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -132,6 +132,25 @@ export function relDate(iso) {
   return shortDate(iso);
 }
 
+/* Moment d'un message (en millisecondes) : « à l'instant », « il y a 5 min »,
+   « il y a 2 h », « hier », « samedi », « 12 sept. » */
+export function dayLabel(ms) {
+  const iso = new Date(ms).toISOString();
+  const n = daysAgo(iso);
+  if (n <= 0) return 'aujourd’hui';
+  if (n === 1) return 'hier';
+  if (n < 7) return new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long' });
+  return shortDate(iso);
+}
+
+export function relTime(ms) {
+  const min = Math.floor((Date.now() - ms) / 60000);
+  if (min < 1) return 'à l’instant';
+  if (min < 60) return `il y a ${min} min`;
+  const day = dayLabel(ms);
+  return day === 'aujourd’hui' ? `il y a ${Math.floor(min / 60)} h` : day;
+}
+
 /* ——— Couleurs ——— */
 
 /* Couleur venue d'un fichier importé ou d'un autre compte : #rrggbb, ou la
@@ -235,14 +254,14 @@ export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 /* localStorage peut être indisponible (navigation privée) : jamais bloquant. */
 export function lsGet(key, fallback = null) {
   try {
-    const v = localStorage.getItem('a-tester:' + key);
+    const v = localStorage.getItem(LOCAL_PREFIX + key);
     return v == null ? fallback : JSON.parse(v);
   } catch { return fallback; }
 }
 export function lsSet(key, value) {
   try {
-    if (value === undefined || value === null) localStorage.removeItem('a-tester:' + key);
-    else localStorage.setItem('a-tester:' + key, JSON.stringify(value));
+    if (value === undefined || value === null) localStorage.removeItem(LOCAL_PREFIX + key);
+    else localStorage.setItem(LOCAL_PREFIX + key, JSON.stringify(value));
   } catch { /* stockage plein ou interdit */ }
 }
 

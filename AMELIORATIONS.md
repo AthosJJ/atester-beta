@@ -224,3 +224,21 @@ Contraste mesuré sur chaque texte visible, dans les deux thèmes (seuil 4,5:1).
 - **Bouton + de Livres & podcasts** : il ne faisait rien quand les deux types étaient affichés, erreur introduite en 2.1.0 (une fonction utilisée sans être importée). Corrigé, et tous les fichiers ont été passés à ESLint : aucun autre oubli de ce genre. Le + est maintenant testé depuis chaque onglet, liste vide et liste remplie.
 - **Dock sans texte** (demandé, écart avec SPEC.md qui prévoyait des libellés) : quatre icônes et le + sur une seule ligne, dans une barre de 60 px au lieu de 66. Le + ne dépasse plus et ne couvre plus la carte. Le nom de chaque onglet reste en titre de page et pour VoiceOver et TalkBack.
 - **Plateformes gratuites** (demandé) : Arte, France TV et les autres, avec ou sans publicité, viennent après les abonnements avec la mention « gratuit », et comptent dans le filtre Plateforme. Les films déjà enregistrés sont complétés une fois, 8 au plus par lancement, ou dès qu'on ouvre leur fiche.
+
+## 23. Version 2.3.0 (bêta) : contacts, envois et conversations
+
+Demande : s'ajouter entre utilisateurs, s'envoyer des recommandations, y répondre, et dire à la personne ce qu'on en a pensé. Écart assumé avec SPEC.md, qui décrit une app personnelle. Essai sur la bêta avant la version publiée.
+
+- **Pseudo** : choisi au premier échange, avec « J'ai 15 ans ou plus ». 3 à 20 caractères, unique sans tenir compte des majuscules, modifiable dans Réglages › Échanges. C'est la seule chose que les autres voient, jamais l'e-mail. Pas d'annuaire : il faut le pseudo exact, ou un lien partagé.
+- **Contacts** : une demande, puis l'accord de l'autre. Personne ne reçoit rien d'un inconnu. À l'ajout, « Qui est @marc ? » rattache le compte à une personne de la liste : ses recos arrivent sous son prénom.
+- **Envoyer à…** : bouton sur chaque fiche et dans l'appui long, vers un ou plusieurs contacts, avec un mot. Seule la fiche descriptive part (titre, affiche, adresse, lien). Jamais la note, l'avis, le statut, ce qu'on en a dit, ni qui l'a conseillée.
+- **Échanges** (depuis Personnes, avec une pastille) : Reçues, à ajouter ou non ; Envoyées, avec « Dans sa liste ». « Non merci » reste privé : l'autre voit « Envoyée ».
+- **Ajouter** crée la fiche, avec le contact dans « Recommandé par » et son mot dans « Ce qu'on m'en a dit ». Fiche et état changent dans une seule écriture : tout passe, ou rien. Déjà dans la liste : la fiche est complétée.
+- **Conversation** sur chaque reco (100 messages au plus), et **« Le dire à Marc »** quand on note une reco d'un contact : éteint la première fois, ensuite comme la dernière fois.
+- **Signaler, bloquer, supprimer** dans le menu d'une conversation. Bloquer coupe le contact et masque les échanges. Les signalements se lisent dans la console Firebase, sous `apps/atester/reports`.
+- **Hors ligne** : envois, réponses et ajouts partent au retour du réseau. Seule la recherche d'un pseudo demande une connexion.
+- **Pas de notification système** (il faudrait un serveur) : après un envoi, « Prévenir » ouvre la feuille de partage du téléphone.
+- **Fiches reçues** : revérifiées champ par champ, comme un import. Les images ne viennent que d'Apple, de Google et de TMDB, pour qu'aucune adresse inconnue ne sache quand on les regarde.
+- **Bouton « Valider »** : contraste corrigé dans les deux thèmes (4,2:1 en clair, 2,2:1 en sombre auparavant).
+
+**Bêta et version publiée** partagent les mêmes comptes et les mêmes fiches. Dans un même navigateur, elles ne partagent plus rien d'autre : session, cache Firestore, stockage local et caches ont un nom propre à la bêta. Il faut donc se reconnecter une fois sur la bêta. Réglages y affiche « bêta » à côté du numéro de version.

@@ -18,6 +18,7 @@ export const APP_KEY = 'atester';
 export const DELETE = deleteField();
 
 const SOURCES = ['app', 'persons', 'recommendations'];
+const RETRY = ['resource-exhausted', 'unavailable', 'internal'];
 const BATCH_OPS = 400;            // limite Firestore : 500 opérations par lot
 const BATCH_BYTES = 4_000_000;    // et 10 Mo par requête (photos comprises)
 
@@ -47,7 +48,7 @@ function listen(name, onFirst) {
     report(err);
     if (first) { first = false; onFirst(); }
     // Quota du jour épuisé ou serveur indisponible : nouvel essai plus tard.
-    if (refs && ['resource-exhausted', 'unavailable', 'internal'].includes(err.code)) {
+    if (refs && RETRY.includes(err.code)) {
       setTimeout(() => { if (refs && !unsubs.has(name)) listen(name, () => {}); }, 60000);
     }
   });
@@ -68,6 +69,18 @@ export function startSync(userId, { timeout = 8000 } = {}) {
     const one = () => { if (--left === 0) { clearTimeout(timer); resolve(); } };
     SOURCES.forEach((name) => listen(name, one));
   });
+}
+
+/* Écouteur hors de l'espace privé (contacts et envois) : il s'arrête avec les
+   autres. Serveur indisponible ou quota du jour épuisé : nouvel essai plus
+   tard. Toute autre erreur est rendue à qui écoute. */
+export function follow(name, target, onNext, onError) {
+  unsubs.get(name)?.();
+  unsubs.set(name, onSnapshot(target, { includeMetadataChanges: true }, onNext, (err) => {
+    unsubs.delete(name);
+    if (!RETRY.includes(err.code)) { onError(err); return; }
+    setTimeout(() => { if (refs && !unsubs.has(name)) follow(name, target, onNext, onError); }, 60000);
+  }));
 }
 
 export function stopSync() {
@@ -112,6 +125,25 @@ export function put(col, id, data) { return refs ? track(setDoc(ref(col, id), da
 export function patch(col, id, fields) { return refs ? track(updateDoc(ref(col, id), fields)) : Promise.resolve(); }
 export function remove(col, id) { return refs ? track(deleteDoc(ref(col, id))) : Promise.resolve(); }
 export function setApp(fields) { return refs ? track(setDoc(refs.app, fields, { merge: true })) : Promise.resolve(); }
+export const appRef = () => refs?.app || null;
+
+/* Une opération dans un lot : fiche ou personne (col, id), ou document hors de
+   l'espace privé (ref). */
+function put1(batch, op) {
+  const r = op.ref || ref(op.col, op.id);
+  if (op.type === 'delete') batch.delete(r);
+  else if (op.type === 'update') batch.update(r, op.data);
+  else if (op.merge) batch.set(r, op.data, { merge: true });
+  else batch.set(r, op.data);
+}
+
+/* Quelques opérations inséparables : toutes passent, ou aucune. L'erreur
+   revient à qui appelle, sans message automatique. */
+export function together(ops) {
+  const batch = writeBatch(db);
+  ops.forEach((op) => put1(batch, op));
+  return batch.commit();
+}
 
 /* Écritures groupées (fusion de personnes, import, exemples) : appliquées
    ensemble en local, envoyées par lots. La promesse se résout quand le
@@ -128,11 +160,7 @@ export function commit(ops) {
       n = 0;
       bytes = 0;
     }
-    const r = ref(op.col, op.id);
-    if (op.type === 'delete') batch.delete(r);
-    else if (op.type === 'update') batch.update(r, op.data);
-    else if (op.merge) batch.set(r, op.data, { merge: true });
-    else batch.set(r, op.data);
+    put1(batch, op);
     n++;
     bytes += size;
   }

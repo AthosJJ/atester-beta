@@ -12,6 +12,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator
 } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
+import { IS_BETA } from '../config.js';
 
 export const FIREBASE_VERSION = '13.0.0';
 
@@ -24,7 +25,8 @@ const firebaseConfig = {
   appId: '1:204338794492:web:6a9c60749b4ff3ea3dec79'
 };
 
-export const app = initializeApp(firebaseConfig);
+/* Nommée, la bêta a sa propre session et son propre cache Firestore. */
+export const app = IS_BETA ? initializeApp(firebaseConfig, 'beta') : initializeApp(firebaseConfig);
 
 /* La session reste ouverte d'une ouverture à l'autre (IndexedDB, repli
    localStorage). Pas de connexion par lien ni par Google : sur iPhone, elles

@@ -24,6 +24,12 @@ register('app', (snap, first) => {
 
 export const getMeta = (key, fallback = null) => (cache.has(key) ? cache.get(key) : fallback);
 
+/* Valeur déjà écrite autrement (fusion, lot) : seule la copie en mémoire change. */
+export function cacheMeta(key, value) {
+  cache.set(key, value);
+  emit('meta', key);
+}
+
 export async function setMeta(key, value, silent = false) {
   if (value === undefined || value === null) {
     cache.delete(key);

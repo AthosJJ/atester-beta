@@ -24,8 +24,10 @@ function ensure() {
   return el;
 }
 
-export function toast(message, { action: act = null, icon: ico = null, tone = '', duration } = {}) {
+/* tag : pour pouvoir retirer ce message-là, et pas un autre (hideToast). */
+export function toast(message, { action: act = null, icon: ico = null, tone = '', duration, tag = '' } = {}) {
   const t = ensure();
+  t.dataset.tag = tag;
   action = act;
   t.innerHTML = `
     ${ico ? `<span class="t-ico ${tone}">${icon(ico, { size: 15, stroke: 2.6 })}</span>` : ''}
@@ -37,10 +39,11 @@ export function toast(message, { action: act = null, icon: ico = null, tone = ''
   t.classList.add('show');
   clearTimeout(timer);
   const ms = duration ?? (act ? 5000 : Math.min(5000, Math.max(3000, message.length * 60)));
-  timer = setTimeout(hideToast, ms);
+  timer = setTimeout(() => hideToast(), ms);
 }
 
-export function hideToast() {
+export function hideToast(tag = '') {
+  if (tag && el?.dataset.tag !== tag) return;
   clearTimeout(timer);
   action = null;
   el?.classList.remove('show');

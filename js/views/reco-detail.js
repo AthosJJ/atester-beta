@@ -8,6 +8,7 @@ import { starInput, bindStarInput } from '../components/rating.js';
 import { actionSheet } from '../components/bottom-sheet.js';
 import { toast } from '../components/toast.js';
 import { openDoneSheet, markTodo, markDropped, toggleFav, deleteWithUndo } from '../components/reco-actions.js';
+import { openSend } from '../components/send.js';
 import { getReco, updateReco } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
@@ -287,6 +288,7 @@ async function more(r) {
   if (r.status !== 'dropped') actions.push({ label: 'Pas pour moi', value: 'dropped', icon: 'thumbs-down' });
   if (!hasExternal(r)) actions.push({ label: 'Compléter les infos', value: 'complete', icon: 'wand-sparkles' });
   if (r.category === 'screen' && r.details.tmdbId) actions.push({ label: 'Actualiser les plateformes', value: 'platforms', icon: 'refresh-cw' });
+  actions.push({ label: 'Envoyer à…', value: 'send', icon: 'send' });
   actions.push({ label: IS_IOS ? 'Partager' : 'Partager ou copier', value: 'share', icon: 'share' });
   actions.push({ label: 'Modifier', value: 'edit', icon: 'pencil' });
   actions.push({ label: 'Supprimer', value: 'delete', icon: 'trash-2', danger: true });
@@ -295,6 +297,7 @@ async function more(r) {
   else if (v === 'dropped') markDropped(r.id);
   else if (v === 'complete') openEdit(r.id, { research: true });
   else if (v === 'platforms') refreshPlatforms(r);
+  else if (v === 'send') openSend(r.id);
   else if (v === 'share') share(r);
   else if (v === 'edit') openEdit(r.id);
   else if (v === 'delete') deleteWithUndo(r.id);
@@ -314,6 +317,7 @@ export default {
         <button type="button" class="rbtn glass" data-act="back" aria-label="Retour">${icon('chevron-left', { size: 22, stroke: 2.4 })}</button>
         <span class="navbar-title"></span>
         <div class="group">
+          <button type="button" class="rbtn glass" data-act="send" aria-label="Envoyer à…">${icon('send', { size: 19 })}</button>
           <button type="button" class="rbtn glass" data-act="edit" aria-label="Modifier">${icon('pencil', { size: 19 })}</button>
           <button type="button" class="rbtn glass" data-act="more" aria-label="Plus d’actions">${icon('ellipsis', { size: 22 })}</button>
         </div>
@@ -331,6 +335,7 @@ export default {
       if (b.dataset.act === 'back') { back('#/lieux'); return; }
       if (!r) return;
       switch (b.dataset.act) {
+        case 'send': openSend(r.id); break;
         case 'edit': openEdit(r.id); break;
         case 'more': more(r); break;
         case 'fav': toggleFav(r.id); break;

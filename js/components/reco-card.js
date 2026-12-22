@@ -38,9 +38,9 @@ export function placeholder(reco, { withIcon = false, iconSize = 22, short = fal
 }
 
 /* Vignette : pastille (lieux), affiche (films), couverture (livres), pochette (podcasts). */
-export function thumb(reco, size = 56) {
+export function thumb(reco, size = 56, disc = 48) {
   const sub = subcat(reco.category, reco.subcategory);
-  if (reco.category === 'place') return subBubble(sub, 48);
+  if (reco.category === 'place') return subBubble(sub, disc);
   const src = imageOf(reco, 'w185');
   const cls = isPortrait(reco.category) ? 'thumb poster' : 'thumb';
   const style = reco.category === 'podcast' ? ` style="width:${size}px;height:${size}px"` : '';

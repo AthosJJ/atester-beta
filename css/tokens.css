@@ -50,6 +50,8 @@
   --me-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 
   --ok: #2E8B57;
+  --ok-fill: #27794B;                  /* bouton « Valider » */
+  --on-ok: #FFFFFF;
   --ok-soft: rgba(46, 139, 87, 0.14);
   --ok-ink: #22704A;
   --warn: #E9A23B;
@@ -129,6 +131,8 @@
     --pin-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 
     --ok: #4CC38A;
+    --ok-fill: #4CC38A;
+    --on-ok: #10261A;
     --ok-soft: rgba(76, 195, 138, 0.16);
     --ok-ink: #6FD6A2;
     --warn-soft: rgba(233, 162, 59, 0.18);
@@ -176,6 +180,8 @@
   --pin-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 
   --ok: #4CC38A;
+  --ok-fill: #4CC38A;
+  --on-ok: #10261A;
   --ok-soft: rgba(76, 195, 138, 0.16);
   --ok-ink: #6FD6A2;
   --warn-soft: rgba(233, 162, 59, 0.18);
