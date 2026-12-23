@@ -286,3 +286,13 @@ Principes : la couleur seulement là où elle dit quelque chose, plus de boîte 
 | Fiche personne : « dernière recommandation il y a 12 jours » | Retiré |
 | Contrôles segmentés (Carte / Liste, À voir / Vu / Tout) | Onglets de texte |
 | Fiche : puce de sous-catégorie, bloc « Ce qu'on m'en a dit » | Dans la ligne sous le titre ; citation sous « Recommandé par » |
+
+## 26. Version 2.5.1 : « Pas pour moi » se retrouve
+
+Retour : « je ne sais pas à quoi elle sert car elle n'est pas très intuitive à retrouver ensuite ». Rien à republier dans la console.
+
+- **À quoi elle sert** : écarter une reco sans la supprimer. Elle quitte « À tester », garde sa fiche et la personne qui l'a conseillée, et peut revenir à tout moment (« Remettre à voir », ou un balayage vers la gauche).
+- **Où elle est** : une rubrique « Pas pour moi », avec son nombre, à la fin des Lieux en liste, des Films & séries, des Livres & podcasts et de chaque fiche personne. Elle se déplie d'un toucher et reste comme on l'a laissée. Elle accompagne « À voir » et « Tout », pas « Vu ». Auparavant, ces recos étaient mélangées aux autres dans Lieux et cachées sous « Tout » ailleurs.
+- **Recherche et filtres** : quand seules des recos écartées répondent, la rubrique s'ouvre d'elle-même. Le statut « Pas pour moi » du panneau Filtres existe toujours. Sur la carte, leurs épingles restent grisées.
+- **Lisibles** : seule leur image est grisée, le texte ne l'est plus.
+- **Onglets de Livres & podcasts** : sous 390 px de large, ou avec beaucoup de titres, la ligne poussait le bouton de tri hors de l'écran (depuis la 2.5.0). Elle se resserre, puis seul l'onglet choisi garde son nombre.

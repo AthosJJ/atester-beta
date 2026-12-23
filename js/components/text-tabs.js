@@ -20,3 +20,13 @@ export function syncTabs(root, attr, current, { labels = null, counts = null } =
     b.querySelector('.n').textContent = counts?.[key] ?? '';
   });
 }
+
+/* Ligne trop longue pour l'écran : on serre, puis seul l'onglet choisi garde
+   son nombre. */
+export function fitTabs(tabs) {
+  tabs.classList.remove('tight', 'bare');
+  for (const step of ['tight', 'bare']) {
+    if (tabs.scrollWidth <= tabs.clientWidth) return;
+    tabs.classList.add(step);
+  }
+}

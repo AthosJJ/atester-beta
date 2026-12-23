@@ -5,13 +5,14 @@
 import { createHeader } from './content-tab.js';
 import { emptyState, filteredEmpty } from './empty.js';
 import { icon } from '../components/icons.js';
+import { asideFold } from '../components/fold.js';
 import { recoRow, subBubble, statusBadge } from '../components/reco-card.js';
 import { namesText } from '../components/person-avatar.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu, openDoneSheet } from '../components/reco-actions.js';
 import { toast } from '../components/toast.js';
 import { on } from '../store/events.js';
-import { getFilters, setFilters, results, resetFilters } from '../store/filters.js';
+import { getFilters, setFilters, results, listed, resetFilters } from '../store/filters.js';
 import { recosOf, getReco } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
@@ -49,10 +50,9 @@ function renderList() {
   const st = getFilters(TAB);
   if (!recosOf('place').length) { listWrap.innerHTML = emptyState('place'); return; }
   const ctx = getCtx();
-  const items = results(TAB, st, ctx);
-  listWrap.innerHTML = items.length
-    ? `<div class="list">${items.map((r, i) => recoRow(r, { i, position: ctx.position, newId })).join('')}</div>`
-    : filteredEmpty();
+  const { items, aside } = listed(TAB, st, ctx);
+  const rows = (list) => `<div class="list">${list.map((r, i) => recoRow(r, { i, position: ctx.position, newId })).join('')}</div>`;
+  listWrap.innerHTML = (items.length ? rows(items) : '') + asideFold(aside, rows(aside), { alone: !items.length }) || filteredEmpty();
   newId = null;
 }
 

@@ -4,6 +4,7 @@
 import { icon } from '../components/icons.js';
 import { avatar, personChip } from '../components/person-avatar.js';
 import { recoRow } from '../components/reco-card.js';
+import { fold, asideFold } from '../components/fold.js';
 import { textTabs, syncTabs } from '../components/text-tabs.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.js';
@@ -18,9 +19,9 @@ import {
 import { contactFor, askedFor, sharesWith, hasMore } from '../store/social.js';
 import { on } from '../store/events.js';
 import { recosByPerson } from '../store/recommendations.js';
-import { sortRecos } from '../store/filters.js';
+import { sortRecos, showsAside } from '../store/filters.js';
 import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
-import { esc, inkOn, fmtNumber, lsGet, lsSet, plural, haptic } from '../utils.js';
+import { esc, inkOn, fmtNumber, plural, haptic } from '../utils.js';
 import { back, go, replaceRoute } from '../router.js';
 import { talkUrl } from './exchanges.js';
 import { lastPosition } from '../services/geo.js';
@@ -33,26 +34,19 @@ export const personHooks = hooks;
 
 const STATUSES = [{ key: 'all', label: 'Tout' }, { key: 'todo', label: 'À tester' }, { key: 'done', label: 'Testé' }];
 
-function folded(cat) { return Boolean(lsGet('fold:' + cat)); }
-
-/* Une section repliable par catégorie qui a quelque chose à montrer. */
+/* Une section repliable par catégorie qui a quelque chose à montrer, puis ce
+   qui n'est pas pour moi. */
 function folds(all) {
-  const shown = sortRecos(all.filter((r) => statusFilter === 'all' || r.status === statusFilter), 'recent');
+  const statuses = statusFilter === 'all' ? [] : [statusFilter];
   const position = lastPosition();
+  const sorted = sortRecos(all, 'recent');
+  const shown = sorted.filter((r) => r.status !== 'dropped' && (!statuses.length || statuses.includes(r.status)));
+  const aside = showsAside(statuses) ? sorted.filter((r) => r.status === 'dropped') : [];
+  const rows = (list) => `<div class="list">${list.map((r, i) => recoRow(r, { i, position, who: false })).join('')}</div>`;
   return CATEGORY_KEYS.map((cat) => {
     const items = shown.filter((r) => r.category === cat);
-    if (!items.length) return '';
-    const closed = folded(cat);
-    return `
-      <section class="fold${closed ? ' closed' : ''}" data-fold="${cat}">
-        <button type="button" class="fold-head" data-act="fold" data-cat="${cat}" aria-expanded="${!closed}">
-          <h3>${esc(CATEGORIES[cat].label)}</h3>
-          <span class="n">${items.length}</span>
-          <span class="chev-i">${icon('chevron-down', { size: 18 })}</span>
-        </button>
-        <div class="fold-body"><div class="list">${items.map((r, i) => recoRow(r, { i, position, who: false })).join('')}</div></div>
-      </section>`;
-  }).join('') || '<div class="empty"><p>Rien avec ce filtre.</p></div>';
+    return items.length ? fold(cat, CATEGORIES[cat].label, items.length, rows(items)) : '';
+  }).join('') + asideFold(aside, rows(aside), { alone: !shown.length }) || '<div class="empty"><p>Rien avec ce filtre.</p></div>';
 }
 
 function render() {
@@ -264,14 +258,6 @@ export default {
         case 'more': if (p) more(p); break;
         case 'avatar': if (p) openAvatar(p); break;
         case 'add-theirs': if (p) hooks.add?.({ personId: p.id }); break;
-        case 'fold': {
-          const cat = b.dataset.cat;
-          lsSet('fold:' + cat, !folded(cat) || null);
-          const sec = b.closest('.fold');
-          sec.classList.toggle('closed', folded(cat));
-          b.setAttribute('aria-expanded', String(!folded(cat)));
-          break;
-        }
         default: break;
       }
     });

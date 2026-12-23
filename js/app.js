@@ -20,6 +20,7 @@ import { toast, hideToast, showUpdateBanner } from './components/toast.js';
 import { openSheet, closeAllSheets, closeTopSheet, openSheets, HAS_CLOSE_WATCHER } from './components/bottom-sheet.js';
 import { hooks as recoHooks } from './components/reco-actions.js';
 import { chooseDirections } from './components/directions.js';
+import { toggleFold } from './components/fold.js';
 import { openAddContact } from './components/contacts.js';
 import { icon } from './components/icons.js';
 import { silentPosition } from './services/geo.js';
@@ -383,7 +384,7 @@ function wire() {
   });
 
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-open], [data-act="add"], [data-act="demo"], [data-act="reset"], [data-act="directions"]');
+    const t = e.target.closest('[data-open], [data-act="add"], [data-act="demo"], [data-act="reset"], [data-act="directions"], [data-act="fold"]');
     if (!t) return;
     if (t.dataset.open) { go(`#/reco/${encodeURIComponent(t.dataset.open)}`); return; }
     switch (t.dataset.act) {
@@ -396,6 +397,7 @@ function wire() {
       case 'demo':
         loadDemo().then((n) => toast(`${n} exemples chargés`, { icon: 'sparkles' }));
         break;
+      case 'fold': toggleFold(t); break;
       case 'reset':
         if (current && CONTENT_TABS.includes(current.name)) resetFilters(current.name);
         break;

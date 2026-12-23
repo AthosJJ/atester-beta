@@ -8,7 +8,7 @@ import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
 import { openFilterSheet } from '../components/filter-sheet.js';
 import { actionSheet } from '../components/bottom-sheet.js';
-import { textTabs, syncTabs } from '../components/text-tabs.js';
+import { textTabs, syncTabs, fitTabs } from '../components/text-tabs.js';
 import { toast } from '../components/toast.js';
 import {
   getFilters, setFilters, toggleValue, activeCount, activeChips, removeChip, resetFilters, recosIn, hasTypes,
@@ -197,6 +197,7 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
 
   function renderTabs(st) {
     syncTabs(tabsRow, 'seg', segment.get(st), { labels: segment.labels?.(st), counts: segment.counts?.() });
+    fitTabs(tabsRow.querySelector('.tabs'));
     sortBtn.setAttribute('aria-label', `Trier : ${sortLabel(st.sort)}`);
     sortBtn.classList.toggle('on', sortLabel(st.sort) !== SORTS[0].label);
   }

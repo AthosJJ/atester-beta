@@ -107,7 +107,7 @@ export function recoRow(reco, { i = 0, position = null, newId = null, who = true
         <span class="row-end">
           ${noPos ? icon('map-pin', { size: 18, cls: 'nopos' }) : ''}
           ${dist ? `<span>${dist}</span>` : ''}
-          ${reco.status === 'dropped' ? icon('thumbs-down', { size: 17 }) : ''}
+          ${reco.status === 'dropped' ? icon('thumbs-down', { size: 17, cls: 'out' }) : ''}
           ${reco.status === 'done' ? (reco.rating ? score(reco.rating) : icon('check', { size: 18, stroke: 2.4, cls: 'seen' })) : ''}
         </span>
       </button>

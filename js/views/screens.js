@@ -3,9 +3,10 @@
 import { createHeader, statusSegment } from './content-tab.js';
 import { emptyState, filteredEmpty } from './empty.js';
 import { posterTile } from '../components/reco-card.js';
+import { asideFold } from '../components/fold.js';
 import { bindLongPress } from '../components/swipe.js';
 import { contextMenu } from '../components/reco-actions.js';
-import { getFilters, results } from '../store/filters.js';
+import { getFilters, listed } from '../store/filters.js';
 import { recosOf } from '../store/recommendations.js';
 
 const TAB = 'ecrans';
@@ -17,9 +18,9 @@ let newId = null;
 function render() {
   header.sync();
   if (!recosOf('screen').length) { body.innerHTML = emptyState('screen'); return; }
-  const items = results(TAB, getFilters(TAB));
-  if (!items.length) { body.innerHTML = filteredEmpty(); return; }
-  body.innerHTML = `<div class="poster-grid">${items.map((r, i) => posterTile(r, { i, newId })).join('')}</div>`;
+  const { items, aside } = listed(TAB, getFilters(TAB));
+  const grid = (list) => `<div class="poster-grid">${list.map((r, i) => posterTile(r, { i, newId })).join('')}</div>`;
+  body.innerHTML = (items.length ? grid(items) : '') + asideFold(aside, grid(aside), { alone: !items.length }) || filteredEmpty();
   newId = null;
 }
 

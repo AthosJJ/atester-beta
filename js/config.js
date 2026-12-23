@@ -1,7 +1,7 @@
 /* Configuration : catégories, sous-catégories par défaut, libellés, palettes.
    APP_VERSION doit suivre CACHE_VERSION de sw.js. */
 
-export const APP_VERSION = '2.5.0';
+export const APP_VERSION = '2.5.1';
 export const APP_ID = 'a-tester';
 
 /* La bêta est servie depuis /atester-beta/, sur le même domaine que la version

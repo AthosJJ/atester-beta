@@ -223,6 +223,18 @@ export function sortRecos(items, sort = 'recent', ctx = {}) {
 
 export const results = (tab, st = getFilters(tab), ctx = {}) => sortRecos(filterRecos(tab, st, ctx), st.sort, ctx);
 
+/* « Pas pour moi » se montre à part, après ce qui reste à tester. Pas avec ce
+   qui est testé, ni quand on filtre exprès sur ce statut. */
+export const showsAside = (statuses) => !statuses.length || (statuses.includes('todo') && !statuses.includes('dropped'));
+
+/* Une liste en deux parts : les résultats, puis ce qu'on a écarté. */
+export function listed(tab, st = getFilters(tab), ctx = {}) {
+  if (!showsAside(st.statuses)) return { items: results(tab, st, ctx), aside: [] };
+  const statuses = st.statuses.length ? [...st.statuses, 'dropped'] : [];
+  const all = results(tab, { ...st, statuses }, ctx);
+  return { items: all.filter((r) => r.status !== 'dropped'), aside: all.filter((r) => r.status === 'dropped') };
+}
+
 /* ——— Facettes : nombre de résultats par valeur, avec les autres critères actifs ——— */
 
 function valuesOf(r, key) {

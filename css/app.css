@@ -391,6 +391,10 @@ svg.i { flex: none; display: block; }
 
 /* Onglets de la liste, et son tri au bout de la ligne */
 .tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 14px; }
+.tabs-row .tabs { min-width: 0; }
+.tabs.tight { gap: 14px; }
+.tabs.tight button { font-size: 16px; }
+.tabs.bare [aria-pressed="false"] .n { display: none; }
 .sort { margin-right: -12px; color: var(--muted); }
 .sort.on { color: var(--accent-ink); }
 
@@ -458,7 +462,7 @@ svg.i { flex: none; display: block; }
 .score { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .score .i { color: var(--star); fill: currentColor; }
 .row.is-done .row-title span, .row.is-dropped .row-title span { color: var(--ink-2); }
-.row.is-dropped > * { opacity: .6; }
+.row.is-dropped :is(.bubble, .thumb) { filter: grayscale(.9); opacity: .6; }
 
 .thumb {
   flex: none;
@@ -1314,6 +1318,10 @@ a.tag:active { transform: scale(.94); transition-duration: .12s; }
 .fold-head .chev-i { color: var(--faint); transition: transform .4s var(--spring); }
 .fold.closed .chev-i { transform: rotate(-90deg); }
 .fold.closed .fold-body { display: none; }
+/* « Pas pour moi », après le reste : un titre plus discret que les catégories. */
+.fold[data-fold="dropped"] .fold-head h3 { font: 500 15px/1.2 var(--font-ui); letter-spacing: 0; color: var(--muted); }
+.fold .out { display: none; } /* le titre le dit déjà */
+.list + .fold, .poster-grid + .fold { margin-top: 18px; }
 
 /* ════════ Contacts et échanges ════════ */
 .list-label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 18px 0 2px; }
