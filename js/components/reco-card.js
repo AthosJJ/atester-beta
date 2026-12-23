@@ -5,6 +5,7 @@ import { namesText } from './person-avatar.js';
 import { score } from './rating.js';
 import { subcat } from '../store/settings.js';
 import { personsOf } from '../store/persons.js';
+import { shelfOf } from '../store/recommendations.js';
 import { STATUS } from '../config.js';
 import { esc, inkOn, fmtDistance, distanceKm, initials, plural } from '../utils.js';
 import { posterUrl } from '../services/tmdb.js';
@@ -72,11 +73,9 @@ export function factLines(reco) {
 
 export const factsHtml = (reco) => factLines(reco).map((line) => `<p class="dline">${esc(line)}</p>`).join('');
 
-export function statusBadge(reco) {
-  const label = STATUS[reco.category][reco.status];
-  if (reco.status === 'done') return `<span class="status done">${icon('check', { size: 13, stroke: 3 })}${esc(label)}</span>`;
-  return `<span class="status ${reco.status}">${esc(label)}</span>`;
-}
+const shelfName = (reco) => STATUS[reco.category][shelfOf(reco)];
+
+export const statusBadge = (reco) => `<span class="status ${shelfOf(reco)}">${shelfOf(reco) === 'done' ? icon('check', { size: 13, stroke: 3 }) : ''}${esc(shelfName(reco))}</span>`;
 
 export function subline(reco) {
   const sub = subcat(reco.category, reco.subcategory);
@@ -118,12 +117,12 @@ export function recoRow(reco, { i = 0, position = null, newId = null, who = true
   const noPos = reco.category === 'place' && d.lat == null;
   const dist = reco.category === 'place' && position && !noPos ? fmtDistance(distanceKm(position, d)) : '';
   const left = leftAction(reco);
-  const label = [reco.title, sub.label, STATUS[reco.category][reco.status], noPos && 'position à ajouter'].filter(Boolean).join(', ');
+  const label = [reco.title, sub.label, shelfName(reco), noPos && 'position à ajouter'].filter(Boolean).join(', ');
   return `
     <div class="swipe card-in" data-id="${esc(reco.id)}" style="--d:${Math.min(i * 32, 320)}ms;--act-c:${left.color};--act-ink:${left.ink}">
       <div class="swipe-act left" aria-hidden="true"><span class="act-inner">${esc(left.label)}${icon(left.icon, { size: 22, stroke: 2.6 })}</span></div>
       <div class="swipe-act right" aria-hidden="true"><span class="act-inner">${icon('star', { size: 22, stroke: 2.4 })}${reco.favorite ? 'Retirer' : 'Favori'}</span></div>
-      <button type="button" class="row is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" aria-label="${esc(label)}">
+      <button type="button" class="row is-${shelfOf(reco)}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" aria-label="${esc(label)}">
         ${thumb(reco)}
         <span class="row-main">
           <span class="row-title"><span>${esc(reco.title)}</span>${reco.favorite ? icon('star', { size: 14, cls: 'fav' }) : ''}</span>
@@ -149,9 +148,9 @@ export function posterTile(reco, { i = 0, newId = null } = {}) {
       ? `<span class="tile-rating">${icon('star', { size: 12 })}${reco.rating}</span>`
       : `<span class="tile-seen">${icon('check', { size: 14, stroke: 3 })}</span>`)
     : '';
-  const label = `${reco.title}${reco.details?.year ? ' (' + reco.details.year + ')' : ''}, ${STATUS[reco.category][reco.status]}`;
+  const label = `${reco.title}${reco.details?.year ? ' (' + reco.details.year + ')' : ''}, ${shelfName(reco)}`;
   return `
-    <button type="button" class="tile tile-in is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" data-id="${esc(reco.id)}"
+    <button type="button" class="tile tile-in is-${shelfOf(reco)}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" data-id="${esc(reco.id)}"
       style="--d:${Math.min(i * 28, 360)}ms" aria-label="${esc(label)}">
       <span class="tile-poster">
         ${src ? img(src, reco) : `<span class="ph" style="--c:${sub.color}">${icon(sub.icon, { size: 22 })}<span>${esc(reco.title)}</span></span>`}

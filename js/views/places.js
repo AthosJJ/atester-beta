@@ -13,7 +13,7 @@ import { swipeStatus, toggleFav, contextMenu, openDoneSheet } from '../component
 import { toast } from '../components/toast.js';
 import { on } from '../store/events.js';
 import { getFilters, setFilters, results, listed, resetFilters } from '../store/filters.js';
-import { recosOf, getReco } from '../store/recommendations.js';
+import { recosOf, getReco, shelfOf } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
 import { loadLeaflet, attachBaseLayer, oneFingerZoom, pinIcon, clusterIcon, userIcon } from '../services/map.js';
@@ -127,7 +127,7 @@ function updateMarkers({ fit = true } = {}) {
   items.forEach((r, i) => {
     const sub = subcat('place', r.subcategory);
     const m = L.marker([r.details.lat, r.details.lng], {
-      icon: pinIcon(L, sub, { status: r.status, favorite: r.favorite, delay: animatePins ? Math.min(i * 22, 420) : 0 }),
+      icon: pinIcon(L, sub, { status: shelfOf(r), favorite: r.favorite, delay: animatePins ? Math.min(i * 22, 420) : 0 }),
       pinColor: sub.color,
       title: r.title,
       alt: r.title,

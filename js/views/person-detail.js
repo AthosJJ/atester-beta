@@ -15,17 +15,20 @@ import { openSheet, actionSheet, confirmSheet, promptSheet } from '../components
 import { cropPhoto } from '../components/photo-crop.js';
 import { openAddContact, cancelRequest, removeContact, block } from '../components/contacts.js';
 import { ownPicks, theirPicks, openPick, addPick, choosePicks } from '../components/picks.js';
+import { paintCounts } from '../components/hearts.js';
 import { toast } from '../components/toast.js';
 import {
   getPerson, allPersons, personStats, renamePerson, setPersonColor, setPersonPhoto, mergePersons,
   soleRecos, deletePerson, restorePerson, searchPersons
 } from '../store/persons.js';
 import { contactFor, askedFor, sharesWith, hasMore, myPseudo } from '../store/social.js';
-import { watchPicks, seePicks, picksOf } from '../store/picks.js';
+import { watchPicks, seePicks, picksOf, myPicks } from '../store/picks.js';
+import { watchHearts } from '../store/hearts.js';
 import { defaultPeriod, recapName } from '../store/recap.js';
+import { currentUid } from '../store/cloud.js';
 import { on } from '../store/events.js';
-import { allRecos, recosByPerson } from '../store/recommendations.js';
-import { sortRecos, showsAside } from '../store/filters.js';
+import { allRecos, recosByPerson, shelfOf } from '../store/recommendations.js';
+import { sortRecos } from '../store/filters.js';
 import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
 import { esc, inkOn, fmtNumber, plural, haptic } from '../utils.js';
 import { back, go, replaceRoute } from '../router.js';
@@ -46,8 +49,8 @@ function folds(all) {
   const statuses = statusFilter === 'all' ? [] : [statusFilter];
   const position = lastPosition();
   const sorted = sortRecos(all, 'recent');
-  const shown = sorted.filter((r) => r.status !== 'dropped' && (!statuses.length || statuses.includes(r.status)));
-  const aside = showsAside(statuses) ? sorted.filter((r) => r.status === 'dropped') : [];
+  const shown = sorted.filter((r) => shelfOf(r) !== 'dropped' && (!statuses.length || statuses.includes(r.status)));
+  const aside = sorted.filter((r) => shelfOf(r) === 'dropped');
   const rows = (list) => `<div class="list">${list.map((r, i) => recoRow(r, { i, position, who: false })).join('')}</div>`;
   return CATEGORY_KEYS.map((cat) => {
     const items = shown.filter((r) => r.category === cat);
@@ -91,6 +94,7 @@ function render() {
       : picks ? '' : `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
   if (slid && wrap.querySelector('.picks')) wrap.querySelector('.picks').scrollLeft = slid;
   watchPicks(contact?.saved ? contact.uid : null);
+  watchHearts(p.isMe && myPicks().length ? currentUid() : contact?.saved ? contact.uid : null);
 }
 
 /* Ce qu'elle montre a été vu. */
@@ -268,8 +272,9 @@ export default {
       const p = getPerson(personId);
       const { pick, pickAdd } = b.dataset;
       if (pick || pickAdd) {
-        const chosen = picksOf(contactFor(personId)?.uid)[pick || pickAdd];
-        if (chosen) (pick ? openPick(chosen, p) : addPick(chosen, p.id));
+        const contact = contactFor(personId);
+        const chosen = picksOf(contact?.uid)[pick || pickAdd];
+        if (chosen) (pick ? openPick : addPick)(chosen, contact);
         return;
       }
       if (b.dataset.status) {
@@ -290,6 +295,7 @@ export default {
     bindSwipe(wrap, { onLeft: swipeStatus, onRight: toggleFav });
     bindLongPress(wrap, '.swipe', (x) => contextMenu(x.dataset.id));
     window.addEventListener('scroll', onScroll, { passive: true });
+    on('hearts', () => paintCounts(wrap));
   },
   show(route) {
     if (route.id !== personId) { seen(); statusFilter = 'all'; }
@@ -300,6 +306,7 @@ export default {
   hide() {
     seen();
     watchPicks(null);
+    watchHearts(null);
   },
   refresh() { render(); }
 };

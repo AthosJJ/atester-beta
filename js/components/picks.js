@@ -8,11 +8,14 @@ import { bigVisual, factsHtml, imageOf, isPortrait, img, thumb, subline, where }
 import { openSheet } from './bottom-sheet.js';
 import { toast } from './toast.js';
 import { ensurePseudo } from './contacts.js';
-import { allRecos, createReco, deleteReco, findDuplicate } from '../store/recommendations.js';
+import { heartCount, lovedBy, openLoved } from './hearts.js';
+import { allRecos, createReco, deleteReco, findDuplicate, shelfOf } from '../store/recommendations.js';
 import { me } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
 import { socialMessage } from '../store/social.js';
 import { PICKS_MAX, myPicks, isShown, showsRatings, setPicks, picksOf } from '../store/picks.js';
+import { heartsOn, setHeart } from '../store/hearts.js';
+import { on } from '../store/events.js';
 import { CATEGORIES, CATEGORY_KEYS } from '../config.js';
 import { esc, haptic } from '../utils.js';
 import { go } from '../router.js';
@@ -22,7 +25,7 @@ const openReco = (id) => go(`#/reco/${encodeURIComponent(id)}`);
 /* ——— La rangée ——— */
 
 /* Le titre est dessous : sans image, l'icône suffit. */
-function tile(reco, { rating = 0, attrs = '', end = '' }) {
+function tile(reco, { rating = 0, hearts, attrs = '', end = '' }) {
   const sub = subcat(reco.category, reco.subcategory);
   const src = imageOf(reco);
   const visual = src ? img(src, reco) : `<span class="ph" style="--c:${sub.color}">${icon(sub.icon, { size: 36 })}</span>`;
@@ -31,7 +34,7 @@ function tile(reco, { rating = 0, attrs = '', end = '' }) {
       <button type="button" class="tile" ${attrs}>
         <span class="tile-poster">${visual}${rating ? `<span class="tile-rating">${icon('star', { size: 12 })}${rating}</span>` : ''}</span>
         <span class="tile-title">${esc(reco.title)}</span>
-        <span class="tile-meta">${esc(where(reco))}</span>
+        <span class="tile-meta"><span>${esc(where(reco))}</span>${hearts}</span>
       </button>${end}
     </div>`;
 }
@@ -46,10 +49,10 @@ const part = (title, list, tiles) => `
 /* Fiche d'un contact. Rien à montrer : pas de rangée. */
 export function theirPicks(account) {
   const list = picksOf(account);
-  return list.length ? part('Ses coups de cœur', list.map((p) => p.item), list.map(({ item, rating }, i) => {
+  return list.length ? part('Ses coups de cœur', list.map((p) => p.item), list.map(({ item, id, rating }, i) => {
     const own = findDuplicate(item);
     return tile(item, {
-      rating, attrs: `data-pick="${i}"`,
+      rating, hearts: heartCount(id, account), attrs: `data-pick="${i}"`,
       end: `<button type="button" class="rbtn sm pick-add${own ? ' in' : ''}" data-pick-add="${i}" aria-label="${esc(own ? `${item.title} est dans ta liste, voir la fiche` : `Ajouter ${item.title}`)}">${icon(own ? 'check' : 'plus', { size: 18, stroke: 2.8 })}</button>`
     });
   }).join('')) : '';
@@ -59,23 +62,29 @@ export function theirPicks(account) {
 export function ownPicks() {
   const list = myPicks();
   const choose = '<button type="button" class="text-btn" data-act="choose">Choisir</button>';
-  return part(`Mes coups de cœur${list.length ? choose : ''}`, list, list.map((r) => tile(r, { rating: showsRatings() ? r.rating : 0, attrs: `data-open="${esc(r.id)}"` })).join('')
+  return part(`Mes coups de cœur${list.length ? choose : ''}`, list, list.map((r) => tile(r, { rating: showsRatings() ? r.rating : 0, hearts: heartCount(r.id), attrs: `data-open="${esc(r.id)}"` })).join('')
     || `<button type="button" class="pick pick-new" data-act="choose">${icon('plus', { size: 24, stroke: 2.4 })}Choisir</button>`);
 }
 
 /* ——— Ajouter à ma liste ——— */
 
-/* « Recommandé par » : la personne dont c'est la fiche. */
-export async function addPick({ item }, personId) {
+const love = (id, contact, yes) => setHeart(id, contact.uid, yes).catch((err) => toast(socialMessage(err), { icon: 'triangle-alert' }));
+
+/* « Recommandé par » : la personne dont c'est la fiche. Ajouter met aussi mon cœur. */
+export async function addPick({ item, id }, contact) {
   const own = findDuplicate(item);
   if (own) { openReco(own.id); return; }
-  const r = await createReco({ ...item, personIds: [personId] });
+  const loved = heartsOn(id, contact.uid)?.mine === false;
+  const r = await createReco({ ...item, personIds: [contact.person.id] });
+  if (loved) love(id, contact, true);
   haptic();
-  toast('Ajouté à ta liste', { icon: 'check', tone: 'ok', action: { label: 'Annuler', run: () => deleteReco(r.id) } });
+  toast('Ajouté à ta liste', {
+    icon: 'check', tone: 'ok', action: { label: 'Annuler', run: () => { deleteReco(r.id); if (loved) love(id, contact, false); } }
+  });
 }
 
-export function openPick(pick, person) {
-  const { item, rating } = pick;
+export function openPick(pick, contact) {
+  const { item, id, rating } = pick;
   const { address, overview } = item.details;
   const own = findDuplicate(item);
   const s = openSheet({
@@ -86,12 +95,29 @@ export function openPick(pick, person) {
         <h2 class="dtitle">${esc(item.title)}</h2>
         ${factsHtml(item)}
         ${address ? `<p class="dline">${esc(address)}</p>` : ''}
-        ${rating ? `<div class="peek-who">${avatar(person, 28)}${starsInline(rating, 19)}</div>` : ''}
+        ${rating ? `<div class="peek-who">${avatar(contact.person, 28)}${starsInline(rating, 19)}</div>` : ''}
+        <div data-r="loved"></div>
       </div>
       ${overview ? `<p class="synopsis">${esc(overview)}</p>` : ''}`,
-    foot: `<button type="button" class="btn btn-primary" data-ok>${own ? 'Voir la fiche' : `${icon('plus', { size: 20, stroke: 2.6 })}Ajouter`}</button>`
+    foot: `
+      <button type="button" class="rbtn lg fav-btn heart-btn" aria-label="J’aime" hidden>${icon('heart', { size: 22 })}</button>
+      <button type="button" class="btn btn-primary" data-ok>${own ? 'Voir la fiche' : `${icon('plus', { size: 20, stroke: 2.6 })}Ajouter`}</button>`,
+    onClose: () => off()
   });
-  s.foot.querySelector('[data-ok]').addEventListener('click', () => { s.close('ok'); addPick(pick, person.id); });
+  const line = s.body.querySelector('[data-r="loved"]');
+  const heart = s.foot.querySelector('.heart-btn');
+  const hearts = () => heartsOn(id, contact.uid);
+  const paint = () => {
+    const h = hearts();
+    line.innerHTML = lovedBy(h);
+    heart.hidden = !h;
+    heart.setAttribute('aria-pressed', String(Boolean(h?.mine)));
+  };
+  const off = on('hearts', paint);
+  paint();
+  line.addEventListener('click', (e) => { if (e.target.closest('[data-act="loved"]')) openLoved(item.title, hearts); });
+  heart.addEventListener('click', () => { haptic(); love(id, contact, !hearts().mine); });
+  s.foot.querySelector('[data-ok]').addEventListener('click', () => { s.close('ok'); addPick(pick, contact); });
 }
 
 /* ——— Choisir ce que je montre ——— */
@@ -121,7 +147,7 @@ export async function choosePicks() {
   const before = myPicks().map((r) => r.id);
   const picked = new Set(before);
   const weight = (r) => (before.includes(r.id) ? 100 - before.indexOf(r.id) : r.status === 'done' ? (r.rating || 2.5) : 0);
-  const list = allRecos().filter((r) => r.status !== 'dropped' || picked.has(r.id))
+  const list = allRecos().filter((r) => shelfOf(r) !== 'dropped' || picked.has(r.id))
     .sort((a, b) => weight(b) - weight(a) || (b.doneAt || b.createdAt).localeCompare(a.doneAt || a.createdAt));
   const cats = CATEGORY_KEYS.filter((c) => list.some((r) => r.category === c));
   let cat = '';

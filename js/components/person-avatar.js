@@ -25,12 +25,12 @@ export const personRow = (p, { sub = '', mark = '', end = '' } = {}) => `
     ${end ? `<span class="row-end">${end}</span>` : ''}
   </a>`;
 
-/* « Paul », « Paul et Marie », « Paul, Marie et 2 autres » */
-export function namesText(persons, max = 2) {
-  const names = persons.map(displayName);
-  if (names.length <= max) return listFr(names);
-  const rest = names.length - max;
-  return `${names.slice(0, max).join(', ')} et ${rest} autre${rest > 1 ? 's' : ''}`;
+/* « Paul », « Paul et Marie », « Paul, Marie et 2 autres ». total : quand on ne
+   connaît pas tous les noms. */
+export function namesText(persons, max = 2, total = persons.length) {
+  const names = persons.map(displayName).slice(0, max);
+  const rest = total - names.length;
+  return rest > 0 ? `${names.join(', ')} et ${rest} autre${rest > 1 ? 's' : ''}` : listFr(names);
 }
 
 export function personChip(p, { pressed = false, count = null, off = false, label = displayName(p), attrs = '' } = {}) {

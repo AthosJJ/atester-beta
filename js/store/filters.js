@@ -4,7 +4,7 @@
 import { CATS_OF, CATEGORIES, MIXED, STATUS, STATUS_KEYS } from '../config.js';
 import { norm, lsGet, lsSet, distanceKm } from '../utils.js';
 import { emit } from './events.js';
-import { allRecos } from './recommendations.js';
+import { allRecos, shelfOf } from './recommendations.js';
 import { getPerson } from './persons.js';
 import { subcat } from './settings.js';
 
@@ -178,7 +178,7 @@ function test(r, st, key, ctx) {
     case 'type': return !st.type || r.category === st.type;
     case 'persons': return !st.persons.length || r.personIds.some((id) => st.persons.includes(id));
     case 'subcats': return !st.subcats.length || st.subcats.includes(r.subcategory);
-    case 'statuses': return !st.statuses.length || st.statuses.includes(r.status);
+    case 'statuses': return !st.statuses.length || st.statuses.includes(shelfOf(r));
     case 'cities': return !st.cities.length || st.cities.some((c) => norm(c) === norm(cityOf(r)));
     case 'platforms': return !st.platforms.length || (r.details.platforms || []).some((p) => st.platforms.includes(p));
     case 'fav': return !st.fav || r.favorite;
@@ -223,16 +223,13 @@ export function sortRecos(items, sort = 'recent', ctx = {}) {
 
 export const results = (tab, st = getFilters(tab), ctx = {}) => sortRecos(filterRecos(tab, st, ctx), st.sort, ctx);
 
-/* « Pas pour moi » se montre à part, après ce qui reste à tester. Pas avec ce
-   qui est testé, ni quand on filtre exprès sur ce statut. */
-export const showsAside = (statuses) => !statuses.length || (statuses.includes('todo') && !statuses.includes('dropped'));
-
-/* Une liste en deux parts : les résultats, puis ce qu'on a écarté. */
+/* Une liste en deux parts : les résultats, puis « Pas pour moi », sauf quand on
+   filtre exprès sur ce statut. */
 export function listed(tab, st = getFilters(tab), ctx = {}) {
-  if (!showsAside(st.statuses)) return { items: results(tab, st, ctx), aside: [] };
+  if (st.statuses.includes('dropped')) return { items: results(tab, st, ctx), aside: [] };
   const statuses = st.statuses.length ? [...st.statuses, 'dropped'] : [];
   const all = results(tab, { ...st, statuses }, ctx);
-  return { items: all.filter((r) => r.status !== 'dropped'), aside: all.filter((r) => r.status === 'dropped') };
+  return { items: all.filter((r) => shelfOf(r) !== 'dropped'), aside: all.filter((r) => shelfOf(r) === 'dropped') };
 }
 
 /* ——— Facettes : nombre de résultats par valeur, avec les autres critères actifs ——— */
@@ -242,7 +239,7 @@ function valuesOf(r, key) {
     case 'type': return [r.category];
     case 'persons': return r.personIds;
     case 'subcats': return [r.subcategory];
-    case 'statuses': return [r.status];
+    case 'statuses': return [shelfOf(r)];
     case 'cities': return cityOf(r) ? [norm(cityOf(r))] : [];
     case 'platforms': return r.details.platforms || [];
     case 'fav': return r.favorite ? ['1'] : [];

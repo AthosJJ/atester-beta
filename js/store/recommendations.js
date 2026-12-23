@@ -32,6 +32,10 @@ export const getReco = (id) => byId.get(id) || null;
 export const recosOf = (cat) => list.filter((r) => r.category === cat);
 export const recosByPerson = (pid) => list.filter((r) => r.personIds.includes(pid));
 
+/* Où la ranger : selon son statut, sauf avec une seule étoile, qui la met dans
+   « Pas pour moi ». Elle reste testée : sa note compte toujours. */
+export const shelfOf = (r) => (r.rating === 1 ? 'dropped' : r.status);
+
 export function emptyDetails(category) {
   if (category === 'place') return { address: '', city: '', lat: null, lng: null, osmId: null, source: null, website: '', checkedAt: null };
   if (category === 'screen') return { tmdbId: null, tmdbType: null, year: null, posterPath: null, genres: [], platforms: [], free: null, links: {}, overview: '', seasons: null, checkedAt: null };

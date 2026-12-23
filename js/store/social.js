@@ -79,10 +79,10 @@ export const write = (promise, denied) => Promise.race([
 
 /* Réseau coupé juste après une écriture : Firestore la renvoie, et les règles
    refusent ce doublon. Un refus ne compte que si rien n'est déjà fait. */
-const once = (promise, done) => promise.catch(async (err) => {
+export const once = (promise, done) => promise.catch(async (err) => {
   if (err?.code !== 'permission-denied' || !(await done().catch(() => false))) throw err;
 });
-const there = (ref, test = () => true) => () => getDocFromServer(ref).then((d) => d.exists() && test(d.data()));
+export const there = (ref, test = () => true) => () => getDocFromServer(ref).then((d) => d.exists() && test(d.data()));
 /* Les règles ne laissent pas lire un document qui n'existe plus. */
 const gone = (ref) => () => getDocFromServer(ref).then((d) => !d.exists(), (err) => err.code === 'permission-denied');
 const remove = (ref) => write(once(deleteDoc(ref), gone(ref)));

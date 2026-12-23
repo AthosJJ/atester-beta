@@ -330,3 +330,29 @@ Demandé : « très bonnes idées pour l'attractivité sur la bêta, et oui visi
 - Ce que lisent mes contacts est une copie : `apps/atester/picks/{compte}`, un seul document par compte. Elle est refaite quand une fiche montrée change, et vérifiée au lancement, au cas où une version plus ancienne aurait changé la fiche.
 - Rien de nouveau sur les fiches ni les personnes : la 2.5.1 et la 2.6.0 marchent sur le même compte.
 - Sur petit écran, la ligne d'onglets se resserre pour garder le tri et le dé. À 320 px, avec beaucoup de titres, le nombre de l'onglet choisi s'efface en dernier.
+
+## 28. Version 2.7.0 (bêta) : une étoile, des cœurs
+
+Demandé : « quand on met une étoile, que ça aille dans Pas pour moi » et « un compteur sur un coup de cœur, comme un like ou un partage sur Instagram, qu'on voie la popularité ou, s'il y a des contacts en commun, qui a aimé ou ajouté à sa liste ». Sur la bêta seulement. Pour les cœurs, `firestore.rules` est à republier dans la console (deux blocs ajoutés, le reste à l'identique). Sans cela, l'app marche comme en 2.6 et aucun cœur ne s'affiche.
+
+**Une étoile**
+
+- Une fiche notée une étoile se range dans « Pas pour moi » : listes, carte, filtres, fiches des personnes. Elle quitte mon profil si elle y était. Un message le dit, avec « Annuler ».
+- Les fiches déjà notées une étoile s'y rangent aussi. Monter la note les fait revenir.
+- Elle reste testée : sa note compte dans les moyennes et le bilan. Rien ne change dans les données (`status` à `done`, `rating` à 1), donc la version de base la montre toujours parmi les testées.
+- « Pas pour moi » se trouve maintenant à la fin de toutes les listes, aussi quand on regarde ce qui est testé.
+
+**Cœurs**
+
+- Sur le profil d'un contact : le nombre de cœurs sous chaque coup de cœur, et un cœur à toucher dans l'aperçu. Le + ajoute à ma liste et met mon cœur ; « Annuler » retire les deux.
+- « Aimé par toi, Paul et 2 autres » : mes contacts par leur nom, les autres comptés. Toucher la ligne ouvre la liste.
+- De même sur mon profil, et sur la fiche d'un de mes coups de cœur.
+- Aucun cœur quand on ne sait pas : règles pas encore publiées, ou contact resté sur une version plus ancienne.
+
+**Technique**
+
+- `apps/atester/likes/{compte}` : ce que quelqu'un aime, lisible par ses contacts seulement. `apps/atester/hearts/{compte}` : un nombre par fiche, lisible par les contacts de ce profil. L'app rapproche les deux : personne ne découvre un nom hors de ses contacts.
+- Les deux s'écrivent dans un seul lot, un cœur à la fois ; les règles vérifient que le nombre suit la liste. Limite connue : un contact qui modifierait l'app pourrait gonfler un nombre, rien d'autre.
+- L'écran suit le toucher tout de suite ; touché plusieurs fois de suite, une écriture à la fois part, et la dernière volonté l'emporte.
+- Les nombres et la ligne « Aimé par » sont repeints sur place (événement `hearts`), sans redessiner la fiche.
+- Les listes des contacts sont relues quand un nombre a changé, sinon toutes les 15 minutes au plus.

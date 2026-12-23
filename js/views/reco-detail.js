@@ -1,19 +1,24 @@
 /* Fiche détail : visuel (affiche, pochette ou mini-carte), titre et faits en une
-   ligne, qui l'a recommandé avec ses mots, infos propres à la catégorie, mon avis,
-   et l'action principale « Marquer comme testé » dans la zone du pouce. */
+   ligne, qui l'aime si elle est sur mon profil, qui l'a recommandé avec ses mots,
+   infos propres à la catégorie, mon avis, et l'action principale « Marquer comme
+   testé » dans la zone du pouce. */
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
 import { statusBadge, imageOf, bigVisual, factsHtml } from '../components/reco-card.js';
 import { starInput, bindStarInput } from '../components/rating.js';
 import { actionSheet } from '../components/bottom-sheet.js';
 import { toast } from '../components/toast.js';
-import { openDoneSheet, markTodo, markDropped, toggleFav, deleteWithUndo } from '../components/reco-actions.js';
+import { openDoneSheet, rate, markTodo, markDropped, toggleFav, deleteWithUndo } from '../components/reco-actions.js';
 import { openSend } from '../components/send.js';
 import { togglePick } from '../components/picks.js';
-import { getReco, updateReco } from '../store/recommendations.js';
+import { lovedBy, openLoved } from '../components/hearts.js';
+import { getReco, shelfOf } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
-import { isShown } from '../store/picks.js';
+import { isShown, myPicks } from '../store/picks.js';
+import { heartsOn, watchHearts } from '../store/hearts.js';
+import { currentUid } from '../store/cloud.js';
+import { on } from '../store/events.js';
 import { loadLeaflet, attachBaseLayer, pinIcon, placeUrl } from '../services/map.js';
 import { directionsButton } from '../components/directions.js';
 import { watchPage } from '../services/tmdb.js';
@@ -134,9 +139,20 @@ function infoBlocks(r) {
     + (d.appleUrl ? block('', linkButton(safeUrl(d.appleUrl), 'podcast', 'Ouvrir dans Podcasts')) : '');
 }
 
+/* Sur mon profil : qui l'aime. */
+const onProfile = () => myPicks().some((r) => r.id === recoId);
+const hearts = () => (onProfile() ? heartsOn(recoId) : null);
+function paintHearts() {
+  const line = bodyEl.querySelector('[data-r="loved"]');
+  if (section.hidden || !line) return;
+  watchHearts(onProfile() ? currentUid() : null);
+  line.innerHTML = lovedBy(hearts());
+}
+
 function render() {
   const r = getReco(recoId);
   if (!r) {
+    watchHearts(null);
     destroyMiniMap();
     heroSig = '';
     heroEl.innerHTML = '';
@@ -162,6 +178,7 @@ function render() {
     <h1 class="dtitle">${esc(r.title)}</h1>
     ${factsHtml(r)}
     ${r.status === 'todo' ? '' : `<div class="dmeta">${statusBadge(r)}</div>`}
+    <div data-r="loved"></div>
 
     ${block(`Recommandé par<span class="when">${esc(relDate(r.recommendedAt))}</span>`, `
       <div class="who-line">${persons.map((p) => `<a class="person-link" href="#/personne/${encodeURIComponent(p.id)}">${avatar(p, 32)}${esc(p.name)}</a>`).join('') || '<span class="muted">Personne</span>'}</div>
@@ -180,12 +197,14 @@ function render() {
 
     <p class="credit added">Ajouté ${esc(relDate(r.createdAt))}${r.updatedAt !== r.createdAt ? ` · modifié ${esc(relDate(r.updatedAt))}` : ''}</p>`;
 
+  paintHearts();
+
   // « Lire la suite » seulement si le texte est vraiment coupé à cette largeur.
   const syn = bodyEl.querySelector('.synopsis.clamp');
   if (syn) bodyEl.querySelector('[data-act="more-synopsis"]').hidden = syn.scrollHeight <= syn.clientHeight + 1;
 
   const starsEl = bodyEl.querySelector('.stars');
-  if (starsEl) bindStarInput(starsEl, { value: r.rating || 0, onChange: (v) => updateReco(r.id, { rating: v || null }) });
+  if (starsEl) bindStarInput(starsEl, { value: r.rating || 0, onChange: (v) => rate(r.id, v) });
 
   bar.hidden = false;
   bar.innerHTML = `
@@ -233,11 +252,11 @@ async function more(r) {
   const S = STATUS[r.category];
   const actions = [];
   if (r.status !== 'todo') actions.push({ label: S.back, value: 'todo', icon: 'rotate-ccw' });
-  if (r.status !== 'dropped') actions.push({ label: 'Pas pour moi', value: 'dropped', icon: 'thumbs-down' });
+  if (shelfOf(r) !== 'dropped') actions.push({ label: 'Pas pour moi', value: 'dropped', icon: 'thumbs-down' });
   if (!hasExternal(r)) actions.push({ label: 'Compléter les infos', value: 'complete', icon: 'wand-sparkles' });
   if (r.category === 'screen' && r.details.tmdbId) actions.push({ label: 'Actualiser les plateformes', value: 'platforms', icon: 'refresh-cw' });
   actions.push({ label: 'Envoyer à…', value: 'send', icon: 'send' });
-  if (r.status !== 'dropped') actions.push({ label: isShown(r.id) ? 'Retirer de mon profil' : 'Montrer sur mon profil', value: 'pick', icon: 'heart' });
+  if (shelfOf(r) !== 'dropped') actions.push({ label: isShown(r.id) ? 'Retirer de mon profil' : 'Montrer sur mon profil', value: 'pick', icon: 'heart' });
   actions.push({ label: IS_IOS ? 'Partager' : 'Partager ou copier', value: 'share', icon: 'share' });
   actions.push({ label: 'Modifier', value: 'edit', icon: 'pencil' });
   actions.push({ label: 'Supprimer', value: 'delete', icon: 'trash-2', danger: true });
@@ -295,6 +314,7 @@ export default {
         case 'complete': openEdit(r.id, { research: true }); break;
         case 'edit-position': openEdit(r.id, { focus: 'position' }); break;
         case 'more-synopsis': synopsisOpen = true; render(); break;
+        case 'loved': openLoved(r.title, hearts); break;
         case 'copy-address': {
           const ok = await copyText([r.details.address, r.details.city].filter(Boolean).join(', '));
           toast(ok ? 'Adresse copiée' : 'Copie impossible', { icon: 'copy' });
@@ -304,6 +324,7 @@ export default {
       }
     });
     window.addEventListener('scroll', onScroll, { passive: true });
+    on('hearts', paintHearts);
   },
   show(route) {
     if (route.id !== recoId) { synopsisOpen = false; heroSig = ''; }
@@ -315,6 +336,7 @@ export default {
   hide() {
     destroyMiniMap();
     heroSig = '';
+    watchHearts(null);
   },
   refresh() { render(); },
   currentId: () => recoId

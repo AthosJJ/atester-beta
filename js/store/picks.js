@@ -3,12 +3,13 @@
    Privé, dans « social » : picks (fiche → moment du choix), showRatings, et
    picksSeen (contact → jusqu'où j'ai regardé). apps/atester/picks/{compte} est la
    copie que lisent mes contacts : rien que l'œuvre ou le lieu, comme pour un
-   envoi, avec ma note si je le veux. Elle est refaite quand une de ces fiches
+   envoi, avec ma note si je le veux et l'identifiant de la fiche, auquel se
+   rattachent les cœurs (hearts.js). Elle est refaite quand une de ces fiches
    change. */
 import { getDocFromServer, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
 import { appRef, currentUid, follow, unfollow, together } from './cloud.js';
 import { on, emit } from './events.js';
-import { getReco } from './recommendations.js';
+import { getReco, shelfOf } from './recommendations.js';
 import { inApp, mine, keepMine, saveMine, write, itemOf, readItem, stars, ms, quiet, isOpen, contacts } from './social.js';
 
 export const PICKS_MAX = 30;
@@ -25,7 +26,7 @@ export const showsRatings = () => mine().showRatings === true;
 
 /* Mes fiches montrées, la dernière choisie d'abord. « Pas pour moi » en sort. */
 export const myPicks = () => Object.entries(chosen()).sort((a, b) => b[1] - a[1])
-  .map(([id]) => getReco(id)).filter((r) => r && r.status !== 'dropped').slice(0, PICKS_MAX);
+  .map(([id]) => getReco(id)).filter((r) => r && shelfOf(r) !== 'dropped').slice(0, PICKS_MAX);
 
 let complete = false;   // toutes mes fiches sont arrivées du serveur
 let copied = null;      // copie lue ou envoyée en dernier ; null : on ne sait pas
@@ -33,7 +34,7 @@ let timer = null;
 
 function makeCopy() {
   const list = myPicks().map((r) => ({
-    ...itemOf(r), at: chosen()[r.id], ...(showsRatings() && r.rating ? { rating: r.rating } : {})
+    ...itemOf(r), id: r.id, at: chosen()[r.id], ...(showsRatings() && r.rating ? { rating: r.rating } : {})
   }));
   while (JSON.stringify(list).length > COPY_MAX) list.pop();
   return list.length ? JSON.stringify(list) : '';
@@ -94,6 +95,9 @@ const theirs = new Map();   // compte → { raw, list }
 let watched = null;
 const glanced = new Map();  // contact → dernier coup d'œil
 
+/* Identifiant de la fiche chez l'autre : les cœurs s'y rattachent. */
+const idOf = (x) => (typeof x?.id === 'string' && /^(?!__)[\w-]{1,60}$/.test(x.id) ? x.id : '');
+
 /* Même tri qu'à la réception d'un envoi : ni champ inconnu, ni mauvais genre de
    valeur. */
 function read(snap) {
@@ -102,7 +106,7 @@ function read(snap) {
   let list = [];
   try { list = JSON.parse(data.items); } catch { /* rien à montrer */ }
   return (Array.isArray(list) ? list : []).slice(0, PICKS_MAX)
-    .map((x) => ({ item: readItem(x), rating: stars(x?.rating), at: Math.min(Number(x?.at) || 0, last) }));
+    .map((x) => ({ item: readItem(x), id: idOf(x), rating: stars(x?.rating), at: Math.min(Number(x?.at) || 0, last) }));
 }
 
 /* Vrai si quelque chose a changé. */

@@ -11,6 +11,8 @@ rules_version = '2';
 //    dans la console seulement.
 //  - Recos montrées sur un profil (2.6) : lisibles par les contacts acceptés de
 //    leur propriétaire seulement.
+//  - Cœurs sur ces recos (2.7) : le profil n'a qu'un nombre ; qui a aimé n'est
+//    lisible que par les contacts acceptés de cette personne.
 //  - Tout le reste est refusé.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -156,6 +158,39 @@ service cloud.firestore {
           && sent().keys().hasOnly(['items', 'at'])
           && sent().items is string && sent().items.size() <= 250000
           && sent().at == request.time;
+        allow delete: if signedIn() && me() == uid;
+      }
+
+      // Cœurs. likes : ce que chacun aime chez ses contacts, des identifiants
+      // de recos sans dire chez qui ; un document par compte, écrit par lui, lu
+      // par ses contacts acceptés.
+      match /likes/{uid} {
+        allow get: if signedIn() && (me() == uid || linked(me(), uid));
+        allow create, update: if signedIn() && me() == uid && agreed()
+          && sent().keys().hasOnly(['ids'])
+          && sent().ids is list && sent().ids.size() <= 1000;
+        allow delete: if signedIn() && me() == uid;
+      }
+
+      // hearts : le nombre de cœurs de chaque reco d'un profil. Un contact en
+      // ajoute ou en retire un seul à la fois, le sien : sa liste ci-dessus
+      // change dans le même lot.
+      match /hearts/{uid} {
+        function mineIs() { return /databases/$(database)/documents/apps/atester/likes/$(me()); }
+        function oneHeart(before) {
+          let id = sent().last;
+          let had = exists(mineIs()) && id in get(mineIs()).data.ids;
+          let has = id in getAfter(mineIs()).data.ids;
+          return sent().keys().hasOnly(['n', 'last'])
+            && id.size() <= 60
+            && sent().n.size() <= 1000
+            && sent().n.diff(before).affectedKeys().hasOnly([id])
+            && had != has
+            && sent().n[id] == before.get(id, 0) + (has ? 1 : -1) && sent().n[id] >= 0;
+        }
+        allow get: if signedIn() && (me() == uid || linked(me(), uid));
+        allow create: if signedIn() && linked(me(), uid) && oneHeart({});
+        allow update: if signedIn() && linked(me(), uid) && oneHeart(resource.data.n);
         allow delete: if signedIn() && me() == uid;
       }
 

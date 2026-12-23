@@ -1,6 +1,6 @@
 # À tester — projets en cours et en attente
 
-Le projet 1 est en ligne depuis la 2.5.1. Le projet 2 et le début du projet 3 sont sur la bêta (2.6.0). Pour le reste, ne rien réaliser sans nouvelle demande ; les nouveautés vont d'abord sur la bêta.
+Le projet 1 est en ligne depuis la 2.5.1. Le projet 2 et le début du projet 3 sont sur la bêta (2.7.0). Pour le reste, ne rien réaliser sans nouvelle demande ; les nouveautés vont d'abord sur la bêta.
 
 ## 1. Contacts, envois et conversations (en ligne depuis la 2.5.1)
 
@@ -36,18 +36,19 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 - « Plus anciens » peut s'afficher dans une conversation alors que rien de plus ancien n'existe avec cette personne ; il disparaît après la recherche.
 - Les messages ne sont pas chiffrés de bout en bout : ils se lisent dans la console.
 
-## 2. Recos sur le profil (sur la bêta depuis la 2.6.0)
+## 2. Recos sur le profil (sur la bêta depuis la 2.6.0, cœurs depuis la 2.7.0)
 
-Demande : « des options de « recommandations publiques » sur le profil des personnes ». Ce que fait l'app : AMELIORATIONS.md §27.
+Demandes : « des options de « recommandations publiques » sur le profil des personnes », puis « un compteur, comme un like sur Instagram ». Ce que fait l'app : AMELIORATIONS.md §27 et §28.
 
 **Décision du 23 décembre 2026** : visibles par ses contacts seulement. La note est au choix de chacun, éteinte au départ.
 
 **Données** (tout est nouveau, rien d'existant n'est modifié)
 
 - `apps/atester/picks/{uid}` → `items` (texte JSON de 250 000 caractères au plus : 30 fiches au même format que l'`item` d'un envoi, avec `at` et `rating` si la note est montrée) et `at`. Un document par compte, donc une seule lecture par visite.
+- `apps/atester/likes/{uid}` → `ids` (1 000 fiches aimées au plus), lu par ses contacts ; `apps/atester/hearts/{uid}` → `n` (fiche → nombre) et `last` (la dernière touchée), lu par les contacts de ce profil. Toujours écrits ensemble.
 - Privé, dans `social` : `picks` (fiche → moment du choix), `showRatings`, `picksSeen` (contact → jusqu'où j'ai regardé).
 
-**Règles** : bloc `picks` de `firestore.rules`, à publier dans la console. Écrit et supprimé par son propriétaire, lu par lui et ses contacts acceptés, jamais en liste. Vérifié sur l'émulateur : 215 contrôles au total, et 459 demandes comparées avant et après, sans changement hors de ce bloc.
+**Règles** : blocs `picks`, `likes` et `hearts` de `firestore.rules`, à publier dans la console. Jamais lus en liste. Vérifiées sur l'émulateur : 294 contrôles au total, et 501 demandes comparées avant et après, sans changement hors de ces blocs.
 
 **Ce qui reste**
 

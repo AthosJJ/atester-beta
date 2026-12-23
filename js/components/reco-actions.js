@@ -2,7 +2,7 @@
    marquer comme testé (panneau de note, à partager avec qui l'a conseillée),
    remettre à tester, « Pas pour moi », favori, suppression, menu contextuel
    (appui long). */
-import { getReco, setStatus, toggleFavorite, deleteReco, restoreReco } from '../store/recommendations.js';
+import { getReco, setStatus, updateReco, toggleFavorite, deleteReco, restoreReco, shelfOf } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { contactFor, tellBack, socialMessage } from '../store/social.js';
 import { subcat, getPref, setPref } from '../store/settings.js';
@@ -19,6 +19,7 @@ import { esc, inkOn, haptic, listFr } from '../utils.js';
 export const hooks = { edit: null, open: null, afterDelete: null };
 
 const undoWith = (snapshot) => ({ label: 'Annuler', run: () => restoreReco(snapshot) });
+const droppedToast = (snapshot, end = '') => toast(`Classé « Pas pour moi »${end}`, { icon: 'thumbs-down', action: undoWith(snapshot) });
 
 /* Panneau « Testé ! » : note et avis facultatifs, puis Valider. « Le dire à »
    chaque contact qui l'avait conseillée : éteint la première fois, ensuite
@@ -64,16 +65,19 @@ export function openDoneSheet(id, { onDone = null } = {}) {
     const review = s.body.querySelector('textarea').value.trim();
     const rating = stars.get();
     const told = advisers.filter((c) => s.body.querySelector(`[data-tell="${c.uid}"]`).getAttribute('aria-checked') === 'true');
+    const disliked = shelfOf({ status: 'done', rating }) === 'dropped';
     await setStatus(id, 'done', { rating: rating || null, myReview: review });
     if (advisers.length && !editing) setPref('tellBack', told.length > 0);
     // Sans note ni avis, un mot tout simple : « Vu ! »
     told.forEach((c) => tellBack(reco, c.uid, { rating, text: review || (rating ? '' : S.cheer) })
       .catch((err) => toast(`${c.name} : ${socialMessage(err).toLowerCase()}`, { icon: 'triangle-alert' })));
     haptic();
-    if (!editing) celebrate(r.left + r.width / 2, r.top, [sub.color, '#F2A33A', '#2E8B57', '#E8846A']);
+    if (!editing && !disliked) celebrate(r.left + r.width / 2, r.top, [sub.color, '#F2A33A', '#2E8B57', '#E8846A']);
     s.close('ok');
     const saved = editing ? 'Avis enregistré' : S.done;
-    toast(told.length ? `${saved}, envoyé à ${listFr(told.map((c) => c.name))}` : editing ? saved : `${saved} : ${reco.title}`, { icon: 'check', tone: 'ok', action: undoWith(snapshot) });
+    const end = told.length ? `, envoyé à ${listFr(told.map((c) => c.name))}` : '';
+    if (disliked && shelfOf(snapshot) !== 'dropped') droppedToast(snapshot, end);
+    else toast(saved + (end || (editing ? '' : ` : ${reco.title}`)), { icon: 'check', tone: 'ok', action: undoWith(snapshot) });
     onDone?.();
   });
   return s;
@@ -92,7 +96,14 @@ export async function markDropped(id) {
   if (!r) return;
   const snapshot = { ...r };
   await setStatus(id, 'dropped');
-  toast('Classé « Pas pour moi »', { icon: 'thumbs-down', action: undoWith(snapshot) });
+  droppedToast(snapshot);
+}
+
+/* Note changée depuis la fiche. */
+export async function rate(id, rating) {
+  const snapshot = { ...getReco(id) };
+  const r = await updateReco(id, { rating: rating || null });
+  if (r && shelfOf(r) === 'dropped' && shelfOf(snapshot) !== 'dropped') droppedToast(snapshot);
 }
 
 export async function toggleFav(id) {
@@ -134,7 +145,7 @@ export async function contextMenu(id) {
   if (r.status === 'todo') actions.push({ label: S.mark, icon: 'circle-check', value: 'done', primary: true });
   else actions.push({ label: S.back, icon: 'rotate-ccw', value: 'todo' });
   actions.push({ label: r.favorite ? 'Retirer des favoris' : 'Épingler en favori', icon: 'star', value: 'fav' });
-  if (r.status !== 'dropped') actions.push({ label: 'Pas pour moi', icon: 'thumbs-down', value: 'dropped' });
+  if (shelfOf(r) !== 'dropped') actions.push({ label: 'Pas pour moi', icon: 'thumbs-down', value: 'dropped' });
   actions.push({ label: 'Envoyer à…', icon: 'send', value: 'send' });
   actions.push({ label: 'Voir la fiche', icon: 'eye', value: 'open' });
   actions.push({ label: 'Modifier', icon: 'pencil', value: 'edit' });
