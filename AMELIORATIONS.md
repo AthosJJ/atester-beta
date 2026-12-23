@@ -287,9 +287,11 @@ Principes : la couleur seulement là où elle dit quelque chose, plus de boîte 
 | Contrôles segmentés (Carte / Liste, À voir / Vu / Tout) | Onglets de texte |
 | Fiche : puce de sous-catégorie, bloc « Ce qu'on m'en a dit » | Dans la ligne sous le titre ; citation sous « Recommandé par » |
 
-## 26. Version 2.5.1 : « Pas pour moi » se retrouve
+## 26. Version 2.5.1 : « Pas pour moi » se retrouve, la bêta passe sur la version de base
 
-Retour : « je ne sais pas à quoi elle sert car elle n'est pas très intuitive à retrouver ensuite ». Rien à republier dans la console.
+**Version de base** (demandé : « tu peux ensuite tout push sur la version de base, ça me plait ») : elle passe de la 2.2.5 à la 2.5.1, avec tout ce que décrivent les §23 à §26. Ses 2.2.4 et 2.2.5 (champs sans textes d'exemple, bouton du mot de passe, personne choisie d'avance) sont résumées au §24. Chacun reste connecté et garde ses données ; le pseudo n'est demandé qu'aux nouveaux comptes. Rien à republier dans la console.
+
+« Pas pour moi », retour : « je ne sais pas à quoi elle sert car elle n'est pas très intuitive à retrouver ensuite ».
 
 - **À quoi elle sert** : écarter une reco sans la supprimer. Elle quitte « À tester », garde sa fiche et la personne qui l'a conseillée, et peut revenir à tout moment (« Remettre à voir », ou un balayage vers la gauche).
 - **Où elle est** : une rubrique « Pas pour moi », avec son nombre, à la fin des Lieux en liste, des Films & séries, des Livres & podcasts et de chaque fiche personne. Elle se déplie d'un toucher et reste comme on l'a laissée. Elle accompagne « À voir » et « Tout », pas « Vu ». Auparavant, ces recos étaient mélangées aux autres dans Lieux et cachées sous « Tout » ailleurs.

@@ -1,10 +1,10 @@
 # À tester — projets en cours et en attente
 
-Le projet 1 est codé sur la bêta. Pour les autres, ne rien réaliser sans nouvelle demande.
+Le projet 1 est en ligne depuis la 2.5.1. Pour les autres, ne rien réaliser sans nouvelle demande.
 
-## 1. Contacts, envois et conversations (codé sur la bêta en 2.3.0, revu en 2.4.0)
+## 1. Contacts, envois et conversations (en ligne depuis la 2.5.1)
 
-Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), retour à la personne qui a recommandé, puis décembre 2026 (« comme si on s'ajoutait, comme sur Instagram », messagerie ; puis tout au même endroit par personne, recos refusées à retrouver, pseudo à l'inscription). Ce que fait l'app : AMELIORATIONS.md §23 et §24.
+Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), retour à la personne qui a recommandé, puis décembre 2026 (« comme si on s'ajoutait, comme sur Instagram », messagerie ; puis tout au même endroit par personne, recos refusées à retrouver, pseudo à l'inscription). Ce que fait l'app : AMELIORATIONS.md §23 et §24. Règles publiées dans la console en décembre 2026 (`firestore.rules`), celles d'avant y sont intactes.
 
 **Décisions du 22 décembre 2026**
 
@@ -15,12 +15,7 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 
 **Ce qui reste**
 
-1. Règles à publier dans la console : `firestore.rules`, en entier. Celles de la console, relevées le 22 décembre 2026, y sont intactes. 438 accès comparés avant et après : rien ne change pour À tester ni pour Lecture, hors des nouvelles collections.
-2. Index à créer dans la console : collection `shares`, `members` (tableau contient) puis `lastAt` (décroissant), portée Collection. [Lien qui remplit tout](https://console.firebase.google.com/v1/r/project/athos-apps/firestore/indexes?create_composite=Cklwcm9qZWN0cy9hdGhvcy1hcHBzL2RhdGFiYXNlcy8oZGVmYXVsdCkvY29sbGVjdGlvbkdyb3Vwcy9zaGFyZXMvaW5kZXhlcy9fEAEaCwoHbWVtYmVycxgBGgoKBmxhc3RBdBACGgwKCF9fbmFtZV9fEAI), jamais essayé sur la vraie console.
-3. Essai avec trois comptes de test, sur iPhone et Android.
-4. Publication : recopier la bêta dans `Atester` (mêmes fichiers, `IS_BETA` s'éteint tout seul selon l'adresse).
-
-Tant que les règles ne sont pas publiées, l'app répond « Les échanges ne sont pas encore ouverts » et tout le reste marche.
+- Index facultatif tant qu'il y a peu d'envois (sans lui, l'app les lit tous au lieu des 60 derniers) : collection `shares`, `members` (tableau contient) puis `lastAt` (décroissant), portée Collection. [Lien qui remplit tout](https://console.firebase.google.com/v1/r/project/athos-apps/firestore/indexes?create_composite=Cklwcm9qZWN0cy9hdGhvcy1hcHBzL2RhdGFiYXNlcy8oZGVmYXVsdCkvY29sbGVjdGlvbkdyb3Vwcy9zaGFyZXMvaW5kZXhlcy9fEAEaCwoHbWVtYmVycxgBGgoKBmxhc3RBdBACGgwKCF9fbmFtZV9fEAI), jamais essayé sur la vraie console.
 
 **Données** (tout est nouveau, rien d'existant n'est modifié)
 

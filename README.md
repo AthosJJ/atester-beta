@@ -11,7 +11,8 @@ Cahier des charges : [SPEC.md](SPEC.md) · Améliorations ergonomiques intégré
 - **Films et séries** : grille d'affiches 2:3, plateformes en France, par abonnement ou gratuites (JustWatch via TMDB), chacune ouvrant le film ou, à défaut, la page « Où regarder » de TMDB.
 - **Livres et podcasts** dans un même onglet : puces Livres et Podcasts pour isoler un type et ouvrir ses genres, statuts adaptés (À lire, À écouter). Livres : couverture, auteur, année, pages, lien vers Google Books. Podcasts : pochette, épisode précis, « Ouvrir dans Podcasts ».
 - **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), nombre de recommandations, note moyenne, fiche avec « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
-- **Contacts et envois** (bêta) : pseudo choisi à l'inscription, contacts par pseudo exact ou par lien, avec l'accord des deux ; « Envoyer à… » sur chaque fiche, une conversation par personne avec tout ce qui a été envoyé et reçu (une reco refusée peut encore y être ajoutée), « Le dire à… » quand on note une reco reçue ; bloquer, signaler.
+- **Contacts et envois** : pseudo choisi à l'inscription (au premier échange pour les comptes créés avant), contacts par pseudo exact ou par lien, avec l'accord des deux ; « Envoyer à… » sur chaque fiche, une conversation par personne avec tout ce qui a été envoyé et reçu (une reco refusée peut encore y être ajoutée), « Le dire à… » quand on note une reco reçue ; bloquer, signaler.
+- **« Pas pour moi »** : écarte une recommandation sans la supprimer ; elle se retrouve dans sa rubrique, en fin de liste.
 - **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, zone de la carte, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
 - **Statuts** : balayage à gauche pour « testé » (note et avis facultatifs), à droite pour favori ; appui long pour les actions rapides ; annulation partout.
 - **Compte** : création, connexion, mot de passe oublié, déconnexion (l'appareil efface alors tout ce qu'il gardait du compte). Données synchronisées entre appareils, cache local pour le hors-ligne.
@@ -42,6 +43,8 @@ Projet Firebase `athos-apps`, forfait gratuit Spark. La configuration web est da
 1. Incrémenter `CACHE_VERSION` dans `sw.js` **et** `APP_VERSION` dans `js/config.js` (même numéro).
 2. Vérifier : `node tools/check-sw.mjs` (tous les fichiers servis sont pré-cachés, versions identiques).
 3. Pousser sur `main`. Au prochain lancement en ligne, l'app affiche « Nouvelle version disponible — Recharger ». Réglages › « Mise à jour » force la vérification.
+
+La bêta (dépôt `atester-beta`, `/atester-beta/`) a exactement les mêmes fichiers : l'app reconnaît son adresse et lui donne sa propre session, ses caches et son numéro suivi de « bêta ». Publier une bêta, c'est recopier ses fichiers ici, puis rejouer les vérifications.
 
 ## Installation sur iPhone
 
