@@ -1,6 +1,6 @@
 # À tester — projets en cours et en attente
 
-Le projet 1 est en ligne depuis la 2.5.1. Pour les autres, ne rien réaliser sans nouvelle demande.
+Le projet 1 est en ligne depuis la 2.5.1. Pour les autres, ne rien réaliser sans nouvelle demande. Les projets 2 et 3 iront d'abord sur la bêta.
 
 ## 1. Contacts, envois et conversations (en ligne depuis la 2.5.1)
 
@@ -11,7 +11,7 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 - Messages toujours rattachés à une reco, pas de discussion libre.
 - Âge minimum : 15 ans, confirmé en choisissant son pseudo, donc à l'inscription pour les nouveaux comptes.
 - Site des lieux par Nominatim : reste éteint.
-- Conformité de base (projet 2), nom et adresse de contact : au moment de l'app du Play Store, pas sur la bêta.
+- Conformité de base (projet 5), nom et adresse de contact : au moment de l'app du Play Store, pas sur la bêta.
 
 **Ce qui reste**
 
@@ -36,7 +36,69 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 - « Plus anciens » peut s'afficher dans une conversation alors que rien de plus ancien n'existe avec cette personne ; il disparaît après la recherche.
 - Les messages ne sont pas chiffrés de bout en bout : ils se lisent dans la console.
 
-## 2. Conformité de base
+## 2. Recos sur le profil (idée du 23 décembre 2026)
+
+Demande : « des options de « recommandations publiques » sur le profil des personnes ».
+
+**Proposition**
+
+- Sur une fiche, « Montrer sur mon profil », éteint par défaut, 30 recos au plus.
+- Visibles par ses contacts seulement, sur leur fiche de cette personne : « Ses coups de cœur », avec « Ajouter » en un toucher. La reco arrive avec « Recommandé par Léna ».
+- Ce qui se voit : la fiche descriptive, comme pour un envoi, et ma note si je le veux. Jamais ce qu'on m'en a dit, mon avis, ni qui me l'a conseillée.
+- Données : un document par compte, `apps/atester/picks/{uid}`, donc une seule lecture par visite. Une règle à ajouter, sans toucher aux autres : écrit par son propriétaire, lu par ses contacts acceptés, mêmes contrôles que `shares`. Contact retiré ou bloqué : plus d'accès.
+- Une page ouverte à tous par un lien viendrait après le site et la conformité (projets 4 et 5) : il faut alors modérer, traiter les signalements et protéger les mineurs.
+
+**À trancher** : contacts seulement (conseillé) ou ouvert à tous ; note montrée ou non.
+
+## 3. Donner envie d'y revenir (idées du 23 décembre 2026)
+
+Demande : « un système qui permet d'augmenter l'attractivité de l'app à l'usage ». Du plus simple au plus lourd ; les quatre premières ne demandent ni règle, ni serveur, ni forfait payant.
+
+1. **Au hasard** : dans Films & séries, un film tiré parmi « À voir », sur les plateformes choisies. Même chose pour un livre, ou pour un lieu à moins d'un kilomètre.
+2. **Bilan** du mois ou de l'année : combien de recos reçues et testées, qui conseille le mieux, une image à partager. Calculé sur le téléphone.
+3. **À côté de toi** : à l'ouverture de Lieux, les adresses à tester les plus proches.
+4. **Tes recos ont plu** : dans Échanges, combien de recos envoyées ont été testées et aimées (« Le dire à… » le fournit déjà).
+5. **À voir ensemble** : ce que deux contacts veulent voir tous les deux (après le projet 2).
+6. **Notifications** : le plus efficace pour faire revenir, mais il faut un serveur (forfait Blaze) ou l'app native.
+
+Avis : commencer par 1 et 2. À éviter : points, classements et séries de jours, qui poussent à remplir l'app plutôt qu'à s'en servir.
+
+## 4. Sécurité et hébergement (à préparer, demande du 23 décembre 2026)
+
+**Où sont les choses**
+
+- Les fichiers de l'app : GitHub Pages, gratuit, en HTTPS. Le code est public et ne contient aucun secret.
+- Les comptes et les fiches : chez Google (Firebase). Aucun serveur à louer ni à entretenir. Les règles décident qui lit quoi, les mots de passe ne passent jamais par nous.
+
+**Risques et parades**
+
+| Risque | Parade | Prix |
+| --- | --- | --- |
+| Compte GitHub volé : on change l'app de tout le monde | Double authentification, codes de secours gardés hors du téléphone | Gratuit |
+| Compte Google volé : toute la base | Pareil | Gratuit |
+| Mot de passe trop simple | L'app exige déjà 8 caractères à l'inscription. La même règle dans la console (Authentication › Paramètres) l'imposerait aussi hors de l'app ; vérifier d'abord que Lecture l'accepte | Gratuit |
+| Robot qui crée des comptes ou lit en masse : le quota gratuit du jour est épuisé et l'app s'arrête jusqu'au lendemain, sans facture | App Check sur Firestore (reCAPTCHA Enterprise, 10 000 vérifications gratuites par mois) : seule l'app est servie. À coder et à essayer sur la bêta. Il vaut pour tout le projet Firebase : l'activer seulement quand Lecture l'a aussi et que chaque téléphone est à jour, sinon ils n'ont plus accès à leurs données. Pour la connexion elle-même, il faut une option payante de Firebase | Gratuit |
+| Données perdues (erreur dans une mise à jour, fausse manœuvre) | Aujourd'hui, « Exporter » dans les Réglages, compte par compte. Sauvegarde automatique de toute la base : forfait Blaze seulement | Quelques centimes |
+| Clé Google Books recopiée (tout compte connecté peut la lire) | La limiter à l'adresse du site dans la console Google Cloud | Gratuit |
+| Texte piégé reçu d'un autre compte | Déjà vérifié champ par champ et affiché comme du texte ; ajouter une politique de sécurité du contenu (CSP) dans `index.html` | Gratuit |
+| Facture imprévue, une fois sur Blaze | Alerte de budget : elle prévient, elle ne coupe pas Firestore | Gratuit |
+
+**Hébergement**
+
+- Rester sur GitHub Pages tant que l'app est gratuite. Ses limites : pas d'activité commerciale, environ 100 Go par mois (une installation ou une mise à jour pèse 0,7 Mo).
+- Avec un nom de domaine, deux hébergeurs gratuits à cette taille, certificat compris. Cloudflare Pages : se branche sur le dépôt GitHub, publie à chaque envoi comme aujourd'hui, trafic illimité (conseillé). Firebase Hosting : même console que les données, 10 Go par mois, puis le site s'arrête jusqu'au mois suivant.
+- Les données ne déménagent pas : seule l'adresse change. Ce que cela demande à chacun est au projet 6.
+
+**Ordre conseillé**
+
+1. Maintenant : double authentification sur GitHub et Google, clé Google Books limitée au site.
+2. Avant d'ouvrir l'app à plus de monde : App Check (dans Lecture aussi) et CSP, d'abord sur la bêta.
+3. Avec le site : nom de domaine, hébergeur, pages de confidentialité (projet 5).
+4. Avec Blaze (app native, notifications) : sauvegardes automatiques, alerte de budget.
+
+Sources : [limites de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [Cloudflare Pages](https://developers.cloudflare.com/pages/platform/limits/), [Firebase Hosting](https://firebase.google.com/docs/hosting/usage-quotas-pricing), [App Check](https://firebase.google.com/docs/app-check), [sauvegardes Firestore](https://firebase.google.com/docs/firestore/backups), [budgets](https://firebase.google.com/docs/projects/billing/avoid-surprise-bills). Relevées le 23 décembre 2026.
+
+## 5. Conformité de base
 
 Reportée à l'app du Play Store (décision du 22 décembre 2026).
 
@@ -47,7 +109,7 @@ Reportée à l'app du Play Store (décision du 22 décembre 2026).
 - Hors code : registre des traitements (modèle simple de la CNIL), comptes inactifs depuis deux ans (prévenir, puis supprimer), fuite de données à signaler sous 72 heures.
 - À fournir à ce moment-là : nom et adresse de contact. Âge minimum : 15 ans.
 
-## 3. Application native et site
+## 6. Application native et site
 
 En attente (décision du 22 décembre 2026) : d'abord les échanges sur la bêta.
 
