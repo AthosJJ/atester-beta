@@ -1,8 +1,11 @@
 /* Fiche d'une personne : photo, statistiques, + pour ajouter une de ses
-   recommandations, filtre de statut commun et sections repliables. Menu :
-   échanges, renommer, contact, fusionner, bloquer, supprimer. */
+   recommandations, ce qu'elle montre à ses contacts, filtre de statut commun et
+   sections repliables. Menu : échanges, renommer, contact, fusionner, bloquer,
+   supprimer. Celle de « Moi » est mon profil : j'y trouve mon bilan et j'y
+   choisis ce que je montre. */
 import { icon } from '../components/icons.js';
 import { avatar, personChip } from '../components/person-avatar.js';
+import { statBoxes } from '../components/rating.js';
 import { recoRow } from '../components/reco-card.js';
 import { fold, asideFold } from '../components/fold.js';
 import { textTabs, syncTabs } from '../components/text-tabs.js';
@@ -11,14 +14,17 @@ import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.
 import { openSheet, actionSheet, confirmSheet, promptSheet } from '../components/bottom-sheet.js';
 import { cropPhoto } from '../components/photo-crop.js';
 import { openAddContact, cancelRequest, removeContact, block } from '../components/contacts.js';
+import { ownPicks, theirPicks, openPick, addPick, choosePicks } from '../components/picks.js';
 import { toast } from '../components/toast.js';
 import {
   getPerson, allPersons, personStats, renamePerson, setPersonColor, setPersonPhoto, mergePersons,
   soleRecos, deletePerson, restorePerson, searchPersons
 } from '../store/persons.js';
-import { contactFor, askedFor, sharesWith, hasMore } from '../store/social.js';
+import { contactFor, askedFor, sharesWith, hasMore, myPseudo } from '../store/social.js';
+import { watchPicks, seePicks, picksOf } from '../store/picks.js';
+import { defaultPeriod, recapName } from '../store/recap.js';
 import { on } from '../store/events.js';
-import { recosByPerson } from '../store/recommendations.js';
+import { allRecos, recosByPerson } from '../store/recommendations.js';
 import { sortRecos, showsAside } from '../store/filters.js';
 import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
 import { esc, inkOn, fmtNumber, plural, haptic } from '../utils.js';
@@ -57,8 +63,11 @@ function render() {
     return;
   }
   const s = personStats(p.id);
-  const pseudo = (contactFor(p.id) || askedFor(p.id))?.pseudo;
+  const contact = contactFor(p.id);
+  const pseudo = p.isMe ? myPseudo() : (contact || askedFor(p.id))?.pseudo;
   const all = recosByPerson(p.id);
+  const picks = p.isMe ? ownPicks() : contact ? theirPicks(contact.uid) : '';
+  const slid = wrap.querySelector('.picks')?.scrollLeft || 0;
   navbar.querySelector('.navbar-title').textContent = p.name;
 
   wrap.innerHTML = `
@@ -69,15 +78,25 @@ function render() {
       <h1>${esc(p.name)}</h1>
       ${pseudo ? `<p class="since">@${esc(pseudo)}</p>` : ''}
     </header>
-    <div class="stats">
-      <div class="stat"><b>${s.total}</b><span>recommandation${s.total > 1 ? 's' : ''}</span></div>
-      <div class="stat"><b>${s.done}</b><span>testée${s.done > 1 ? 's' : ''}</span></div>
-      <div class="stat"><b>${s.avg != null ? fmtNumber(s.avg) : '–'}</b><span>note moyenne</span></div>
-    </div>
+    ${statBoxes([
+      [s.total, `recommandation${s.total > 1 ? 's' : ''}`],
+      [s.done, `testée${s.done > 1 ? 's' : ''}`],
+      [s.avg != null ? fmtNumber(s.avg) : '–', 'note moyenne']
+    ])}
     <button type="button" class="ract" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
+    ${p.isMe && allRecos().length ? `<a class="srow to-recap" href="#/bilan"><span class="grow">${esc(recapName(defaultPeriod()))}</span><span class="chev">${icon('chevron-right', { size: 17 })}</span></a>` : ''}
+    ${picks}
     ${all.length
       ? textTabs('Statut', STATUSES, { attr: 'status', current: statusFilter }) + `<div class="folds">${folds(all)}</div>`
-      : `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
+      : picks ? '' : `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
+  if (slid && wrap.querySelector('.picks')) wrap.querySelector('.picks').scrollLeft = slid;
+  watchPicks(contact?.saved ? contact.uid : null);
+}
+
+/* Ce qu'elle montre a été vu. */
+function seen() {
+  const contact = contactFor(personId);
+  if (contact) seePicks(contact.uid);
 }
 
 /* Photo et couleur : choisir (photothèque ou appareil photo), recadrer,
@@ -244,9 +263,15 @@ export default {
     navbar = section.querySelector('.navbar');
     wrap = section.querySelector('.vwrap');
     section.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-act], [data-status]');
+      const b = e.target.closest('[data-act], [data-status], [data-pick], [data-pick-add]');
       if (!b) return;
       const p = getPerson(personId);
+      const { pick, pickAdd } = b.dataset;
+      if (pick || pickAdd) {
+        const chosen = picksOf(contactFor(personId)?.uid)[pick || pickAdd];
+        if (chosen) (pick ? openPick(chosen, p) : addPick(chosen, p.id));
+        return;
+      }
       if (b.dataset.status) {
         statusFilter = b.dataset.status;
         syncTabs(wrap, 'status', statusFilter);
@@ -258,6 +283,7 @@ export default {
         case 'more': if (p) more(p); break;
         case 'avatar': if (p) openAvatar(p); break;
         case 'add-theirs': if (p) hooks.add?.({ personId: p.id }); break;
+        case 'choose': choosePicks(); break;
         default: break;
       }
     });
@@ -266,10 +292,14 @@ export default {
     window.addEventListener('scroll', onScroll, { passive: true });
   },
   show(route) {
-    if (route.id !== personId) statusFilter = 'all';
+    if (route.id !== personId) { seen(); statusFilter = 'all'; }
     personId = route.id;
     render();
     onScroll();
+  },
+  hide() {
+    seen();
+    watchPicks(null);
   },
   refresh() { render(); }
 };

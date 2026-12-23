@@ -14,6 +14,17 @@ export function avatar(p, size = 32) {
   return `<span class="avatar${src ? ' has-photo' : ''}" style="--s:${size}px;--c:${p.color};--ci:${inkOn(p.color, { text: true })}" aria-hidden="true">${inner}${src ? `<img src="${src}" alt="" draggable="false">` : ''}</span>`;
 }
 
+/* Ligne de liste qui mène à la fiche d'une personne. mark et end : HTML. */
+export const personRow = (p, { sub = '', mark = '', end = '' } = {}) => `
+  <a class="row" href="#/personne/${encodeURIComponent(p.id)}">
+    ${avatar(p, 48)}
+    <span class="row-main">
+      <span class="row-title"><span>${esc(p.name)}</span>${mark}</span>
+      <span class="row-sub">${esc(sub)}</span>
+    </span>
+    ${end ? `<span class="row-end">${end}</span>` : ''}
+  </a>`;
+
 /* « Paul », « Paul et Marie », « Paul, Marie et 2 autres » */
 export function namesText(persons, max = 2) {
   const names = persons.map(displayName);

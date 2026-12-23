@@ -5,7 +5,8 @@
    apps/atester/shares (une reco envoyée et la conversation qui la suit).
    Privé, champ « social » du document du compte : mon pseudo, la personne de
    ma liste qui correspond à chaque contact, les comptes bloqués, les envois
-   écartés et ce que j'ai déjà vu. firestore.rules revérifie tout. */
+   écartés, ce que j'ai déjà vu et ce que je montre sur mon profil (picks.js).
+   firestore.rules revérifie tout. */
 import {
   doc, collection, query, where, orderBy, limit, setDoc, updateDoc, deleteDoc, addDoc,
   getDocFromServer, arrayUnion, serverTimestamp, Timestamp
@@ -26,7 +27,7 @@ const TERMS = 1;                  // âge confirmé, exigé par les règles avan
 const PAGE = 60;                  // envois lus à l'ouverture
 const DISMISSED_MAX = 500;
 
-const inApp = (name, ...id) => (id.length ? doc(db, 'apps', APP_KEY, name, ...id) : collection(db, 'apps', APP_KEY, name));
+export const inApp = (name, ...id) => (id.length ? doc(db, 'apps', APP_KEY, name, ...id) : collection(db, 'apps', APP_KEY, name));
 const username = (pseudo) => doc(db, 'usernames', pseudo.toLowerCase());
 const profile = (account) => doc(db, 'profiles', account);
 
@@ -47,6 +48,7 @@ export class SocialError extends Error {
 
 const MESSAGES = {
   closed: 'Les échanges ne sont pas encore ouverts',
+  profiles: 'Les profils ne sont pas encore ouverts',
   offline: 'Pas de connexion',
   busy: 'Le serveur est très sollicité, réessaie plus tard',
   taken: 'Ce pseudo est déjà pris',
@@ -71,9 +73,9 @@ const attempt = (promise, denied) => Promise.race([
 
 /* Écriture ordinaire : Firestore la garde et l'envoie au retour du réseau. Faux
    si elle attend encore ; un refus du serveur reste une erreur. */
-const write = (promise) => Promise.race([
+export const write = (promise, denied) => Promise.race([
   promise.then(() => true), wait(navigator.onLine ? 8000 : 0).then(() => false)
-]).catch((err) => { throw explain(err); });
+]).catch((err) => { throw explain(err, denied); });
 
 /* Réseau coupé juste après une écriture : Firestore la renvoie, et les règles
    refusent ce doublon. Un refus ne compte que si rien n'est déjà fait. */
@@ -87,7 +89,7 @@ const remove = (ref) => write(once(deleteDoc(ref), gone(ref)));
 
 /* ——— Espace privé ——— */
 
-const mine = () => getMeta('social', null) || {};
+export const mine = () => getMeta('social', null) || {};
 const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function merged(target, patch) {
@@ -102,11 +104,11 @@ const forServer = (patch) => Object.fromEntries(Object.entries(patch)
   .map(([k, v]) => [k, v === null ? DELETE : isMap(v) ? forServer(v) : v]));
 
 /* Fusion champ par champ (null retire) : deux appareils ne s'écrasent pas. */
-function keepMine(patch) {
+export function keepMine(patch) {
   cacheMeta('social', merged(mine(), patch));
   return forServer(patch);
 }
-const saveMine = (patch) => setApp({ social: keepMine(patch) });
+export const saveMine = (patch) => setApp({ social: keepMine(patch) });
 
 export const myPseudo = () => mine().pseudo || '';
 export const isOpen = () => Boolean(myPseudo());
@@ -179,7 +181,8 @@ const linkRef = (other) => inApp('links', pairOf(other).join('_'));
 export const isBlocked = (account) => Boolean(mine().blocked?.[account]);
 export const linkWith = (account) => links.get(account) || null;
 
-/* Contact affichable : la personne de ma liste s'il y en a une, sinon son pseudo. */
+/* Contact affichable : la personne de ma liste s'il y en a une, sinon son pseudo.
+   saved : le serveur a enregistré l'accord ; avant, il refuse de montrer son profil. */
 export function contactOf(account) {
   const link = links.get(account);
   const person = getPerson(mine().contacts?.[account]);
@@ -188,7 +191,7 @@ export function contactOf(account) {
     uid: account, pseudo, person,
     name: person?.name || (pseudo ? '@' + pseudo : 'Ancien contact'),
     face: person || { id: '@' + account, name: pseudo || '?', color: colorFromName(pseudo || account) },
-    linked: link?.state === 'accepted', at: link?.at || 0
+    linked: link?.state === 'accepted', saved: Boolean(link?.saved), at: link?.at || 0
   };
 }
 
@@ -291,7 +294,7 @@ export function itemOf(reco) {
   };
 }
 
-function readItem(item) {
+export function readItem(item) {
   const i = isMap(item) ? item : {};
   const cat = CATEGORY_KEYS.includes(i.category) ? i.category : 'place';
   let details = {};
@@ -309,9 +312,9 @@ function readItem(item) {
 
 /* ——— Envois et conversations ——— */
 
-const ms = (t) => (typeof t?.toMillis === 'function' ? t.toMillis() : 0);
+export const ms = (t) => (typeof t?.toMillis === 'function' ? t.toMillis() : 0);
 const cut = (s) => (typeof s === 'string' ? s.slice(0, TEXT_MAX) : '');
-const stars = (n) => (Number.isInteger(n) && n >= 1 && n <= 5 ? n : 0);
+export const stars = (n) => (Number.isInteger(n) && n >= 1 && n <= 5 ? n : 0);
 
 function readShare(d) {
   const x = d.data({ serverTimestamps: 'estimate' });
@@ -500,7 +503,7 @@ export function report(other, { reason, text = '' }) {
 
 /* ——— Écouteurs : ils ne démarrent qu'une fois le pseudo choisi ——— */
 
-const quiet = (err) => console.warn('[échanges]', err?.code || err);
+export const quiet = (err) => console.warn('[échanges]', err?.code || err);
 
 function followLinks() {
   follow('links', query(inApp('links'), where('members', 'array-contains', currentUid())), (snap) => {
@@ -510,7 +513,8 @@ function followLinks() {
       const x = d.data({ serverTimestamps: 'estimate' });
       const i = x.members[0] === me ? 1 : 0;
       return [x.members[i], {
-        uid: x.members[i], pseudo: String(x.pseudos[i]), own: String(x.pseudos[1 - i]), state: x.state, mine: x.by === me, at: ms(x.at)
+        uid: x.members[i], pseudo: String(x.pseudos[i]), own: String(x.pseudos[1 - i]), state: x.state, mine: x.by === me, at: ms(x.at),
+        saved: !d.metadata.hasPendingWrites
       }];
     }));
     const live = !snap.metadata.fromCache;

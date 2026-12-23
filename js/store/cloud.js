@@ -40,9 +40,11 @@ function listen(name, onFirst) {
   const target = refs[name];
   let first = true;
   const unsub = onSnapshot(target, { includeMetadataChanges: true }, (snap) => {
-    if (!state[name]?.fromServer) state[name] = { fromServer: !snap.metadata.fromCache };
+    const confirmed = !snap.metadata.fromCache && !fromServer(name);
+    if (!fromServer(name)) state[name] = { fromServer: confirmed };
     handlers[name]?.(snap, first);
     if (first) { first = false; onFirst(); }
+    if (confirmed && SOURCES.every(fromServer)) emit('live'); // tout le compte est là, à jour
   }, (err) => {
     unsubs.delete(name);
     report(err);
@@ -71,16 +73,22 @@ export function startSync(userId, { timeout = 8000 } = {}) {
   });
 }
 
-/* Écouteur hors de l'espace privé (contacts et envois) : il s'arrête avec les
-   autres. Serveur indisponible ou quota du jour épuisé : nouvel essai plus
-   tard. Toute autre erreur est rendue à qui écoute. */
+/* Écouteur hors de l'espace privé (contacts, envois, profils) : il s'arrête
+   avec les autres. Serveur indisponible ou quota du jour épuisé : nouvel essai
+   plus tard. Toute autre erreur est rendue à qui écoute. */
 export function follow(name, target, onNext, onError) {
-  unsubs.get(name)?.();
+  unfollow(name);
   unsubs.set(name, onSnapshot(target, { includeMetadataChanges: true }, onNext, (err) => {
     unsubs.delete(name);
     if (!RETRY.includes(err.code)) { onError(err); return; }
-    setTimeout(() => { if (refs && !unsubs.has(name)) follow(name, target, onNext, onError); }, 60000);
+    const again = setTimeout(() => follow(name, target, onNext, onError), 60000);
+    unsubs.set(name, () => clearTimeout(again));
   }));
+}
+
+export function unfollow(name) {
+  unsubs.get(name)?.();
+  unsubs.delete(name);
 }
 
 export function stopSync() {

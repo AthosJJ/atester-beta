@@ -22,10 +22,11 @@ export function syncTabs(root, attr, current, { labels = null, counts = null } =
 }
 
 /* Ligne trop longue pour l'écran : on serre, puis seul l'onglet choisi garde
-   son nombre. */
+   son nombre, on serre encore, et le nombre part en dernier. */
+const STEPS = ['tight', 'bare', 'thin', 'mute'];
 export function fitTabs(tabs) {
-  tabs.classList.remove('tight', 'bare');
-  for (const step of ['tight', 'bare']) {
+  tabs.classList.remove(...STEPS);
+  for (const step of STEPS) {
     if (tabs.scrollWidth <= tabs.clientWidth) return;
     tabs.classList.add(step);
   }

@@ -1,12 +1,12 @@
-/* Cartes de recommandation : ligne de liste (lieux, livres, podcasts, fiche personne)
-   et tuile d'affiche (grille des films et séries). */
+/* Cartes de recommandation : ligne de liste (lieux, livres, podcasts, fiche personne),
+   tuile d'affiche (grille des films et séries), grand visuel et faits d'une fiche. */
 import { icon } from './icons.js';
 import { namesText } from './person-avatar.js';
 import { score } from './rating.js';
 import { subcat } from '../store/settings.js';
 import { personsOf } from '../store/persons.js';
 import { STATUS } from '../config.js';
-import { esc, inkOn, fmtDistance, distanceKm, initials } from '../utils.js';
+import { esc, inkOn, fmtDistance, distanceKm, initials, plural } from '../utils.js';
 import { posterUrl } from '../services/tmdb.js';
 
 /* Affiche ou couverture au format 2:3 ; les podcasts ont une pochette carrée. */
@@ -47,6 +47,31 @@ export function thumb(reco, size = 56, disc = 48) {
   return `<span class="${cls}"${style}>${src ? img(src, reco, '', true) : placeholder(reco, { short: true })}</span>`;
 }
 
+/* Grand visuel : affiche, couverture, pochette, ou pastille d'un lieu. */
+export function bigVisual(reco, size = 'w500') {
+  const sub = subcat(reco.category, reco.subcategory);
+  if (reco.category === 'place') return `<span class="bubble hero-bubble" style="--c:${sub.color};--ci:${inkOn(sub.color)}">${icon(sub.icon)}</span>`;
+  const src = imageOf(reco, size);
+  return `<div class="hero-poster${isPortrait(reco.category) ? '' : ' hero-art'}">${src ? img(src, reco) : placeholder(reco, { withIcon: true, iconSize: 30 })}</div>`;
+}
+
+/* Sous le titre : « Lyon · Café », « 2021 · Film » puis les genres, « Albert Camus ·
+   1942 · 191 pages » puis le genre. « Autre » ne s'écrit que s'il n'y a rien d'autre. */
+export function factLines(reco) {
+  const sub = subcat(reco.category, reco.subcategory);
+  const d = reco.details;
+  const kind = sub.key === 'other' ? '' : sub.label;
+  const lines = {
+    place: [[d.city, kind]],
+    screen: [[d.year, kind, d.seasons && plural(d.seasons, ['saison', 'saisons'])], [(d.genres || []).join(', ')]],
+    book: [[d.author, d.year, d.pages && `${d.pages} pages`], [kind]],
+    podcast: [[d.showName !== reco.title && d.showName, d.author, kind]]
+  }[reco.category].map((parts) => parts.filter(Boolean).join(' · ')).filter(Boolean);
+  return lines.length ? lines : [sub.label];
+}
+
+export const factsHtml = (reco) => factLines(reco).map((line) => `<p class="dline">${esc(line)}</p>`).join('');
+
 export function statusBadge(reco) {
   const label = STATUS[reco.category][reco.status];
   if (reco.status === 'done') return `<span class="status done">${icon('check', { size: 13, stroke: 3 })}${esc(label)}</span>`;
@@ -80,7 +105,7 @@ export function leftAction(reco) {
 }
 
 /* Ce qui situe la fiche en un mot : la ville, l'année, l'auteur ou l'épisode. */
-function where(reco) {
+export function where(reco) {
   const d = reco.details || {};
   return { place: d.city, screen: d.year, book: d.author, podcast: d.episodeTitle || d.author }[reco.category]
     || subcat(reco.category, reco.subcategory).label;

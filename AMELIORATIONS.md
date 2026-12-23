@@ -298,3 +298,35 @@ Principes : la couleur seulement là où elle dit quelque chose, plus de boîte 
 - **Recherche et filtres** : quand seules des recos écartées répondent, la rubrique s'ouvre d'elle-même. Le statut « Pas pour moi » du panneau Filtres existe toujours. Sur la carte, leurs épingles restent grisées.
 - **Lisibles** : seule leur image est grisée, le texte ne l'est plus.
 - **Onglets de Livres & podcasts** : sous 390 px de large, ou avec beaucoup de titres, la ligne poussait le bouton de tri hors de l'écran (depuis la 2.5.0). Elle se resserre, puis seul l'onglet choisi garde son nombre.
+
+## 27. Version 2.6.0 (bêta) : mon profil, « Au hasard », bilan
+
+Demandé : « très bonnes idées pour l'attractivité sur la bêta, et oui visibles par les contacts ». Sur la bêta seulement, la version de base reste en 2.5.1. Pour les profils, `firestore.rules` est à republier dans la console (un bloc ajouté, le reste à l'identique). Sans cela, l'app répond « Les profils ne sont pas encore ouverts » ; « Au hasard » et le bilan marchent déjà.
+
+**Mon profil**
+
+- **Où** : la ligne « Moi », en tête de Personnes, ou Réglages › Mon profil. C'est la fiche « Moi » d'avant, avec « Mes coups de cœur » et le bilan.
+- **Choisir** : « Choisir » ouvre mes fiches à cocher, les mieux notées d'abord. Ou, sur une fiche, « … » › « Montrer sur mon profil ». Rien n'est montré d'office, 30 fiches au plus. « Pas pour moi » n'est jamais montré.
+- **Qui voit** : mes contacts seulement, sur la fiche qu'ils ont de moi : « Ses coups de cœur ». Contact retiré ou bloqué : plus d'accès, les règles le vérifient.
+- **Ce qui se voit** : l'œuvre ou le lieu, comme pour un envoi, et ma note si « Montrer mes notes » est allumé (éteint au départ). Jamais ce qu'on m'en a dit, mon avis, ni qui me l'a conseillé.
+- **Ajouter** : le + sur l'affiche, en un toucher ; la fiche arrive avec « Recommandé par » cette personne. Une coche si je l'ai déjà. Toucher l'affiche ouvre un aperçu.
+- **Nouveautés** : un point corail sur sa ligne, dans Personnes, quand un contact montre quelque chose de nouveau. Regardé à l'ouverture de la page, puis toutes les 15 minutes au plus.
+
+**Au hasard**
+
+- Un dé à côté du tri, dans les trois onglets et sur la carte : une fiche tirée parmi ce qui reste à tester, avec les filtres en cours (une plateforme, une personne, un genre).
+- Rien ne ressort avant que tout soit passé. Pour un lieu, si la position est connue : d'abord à moins d'un kilomètre, puis de cinq, puis le reste. Sinon, « Près de moi » la demande.
+- Le dé disparaît quand il y a moins de deux fiches possibles.
+
+**Bilan**
+
+- Du mois ou de l'année : recos reçues (« Moi » non compté), testées, note moyenne, « Mes préférés » (trois fiches à 4 étoiles ou plus) et « Les meilleurs conseils » (trois personnes à 3,5 de moyenne ou plus ; plusieurs bonnes notes passent devant une seule excellente). Les flèches sautent les mois vides.
+- « Partager » donne une image aux couleurs du thème : des titres et des prénoms, ni photo ni pseudo.
+- Il se trouve sur « Moi ». Il est aussi en tête de Personnes la première semaine du mois, jusqu'à ce qu'il soit ouvert ; en janvier, c'est celui de l'année.
+- Calculé sur l'appareil, rien n'est enregistré ni envoyé.
+
+**Technique**
+
+- Ce que lisent mes contacts est une copie : `apps/atester/picks/{compte}`, un seul document par compte. Elle est refaite quand une fiche montrée change, et vérifiée au lancement, au cas où une version plus ancienne aurait changé la fiche.
+- Rien de nouveau sur les fiches ni les personnes : la 2.5.1 et la 2.6.0 marchent sur le même compte.
+- Sur petit écran, la ligne d'onglets se resserre pour garder le tri et le dé. À 320 px, avec beaucoup de titres, le nombre de l'onglet choisi s'efface en dernier.

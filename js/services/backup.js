@@ -10,6 +10,7 @@ import { allRecos, normalizeReco, findDuplicate, cacheRecos, recoOps, deleteReco
 import { allPersons, getPerson, findByName, me, ensureMe, cachePersons, personOps, deletePersons } from '../store/persons.js';
 import { subcats, getMeta, setMeta, mergeSubcats, replaceSubcats } from '../store/settings.js';
 import { isPhoto, shrinkPhoto } from './photo.js';
+import { shareFile } from './share.js';
 import { readLegacy } from './legacy.js';
 import { localDateISO, nowISO, colorFromName, lsGet, lsSet, wait } from '../utils.js';
 
@@ -33,32 +34,12 @@ export function buildExport() {
 export const exportFileName = () => `${APP_ID}-sauvegarde-${localDateISO()}.json`;
 export const lastBackupAt = () => lsGet('lastBackupAt');
 
-/* Partage natif sur iPhone (« Enregistrer dans Fichiers », iCloud Drive),
-   téléchargement classique ailleurs. À appeler directement depuis un tap. */
+/* À appeler directement depuis un tap (partage natif). */
 export async function exportBackup() {
   const data = buildExport();
-  const name = exportFileName();
-  const json = JSON.stringify(data, null, 2);
-  const file = new File([json], name, { type: 'application/json' });
-  let method = 'download';
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Sauvegarde À tester' });
-      method = 'share';
-    } catch (err) {
-      if (err.name === 'AbortError') return { ok: false, cancelled: true };
-    }
-  }
-  if (method === 'download') {
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
+  const file = new File([JSON.stringify(data, null, 2)], exportFileName(), { type: 'application/json' });
+  const method = await shareFile(file, { title: 'Sauvegarde À tester' });
+  if (method === 'cancelled') return { ok: false, cancelled: true };
   lsSet('lastBackupAt', nowISO());
   return { ok: true, method, recos: data.recommendations.length, persons: data.persons.filter((p) => !p.isMe).length };
 }

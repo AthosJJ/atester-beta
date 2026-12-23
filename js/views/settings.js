@@ -1,4 +1,4 @@
-/* Réglages : compte (adresse, pseudo, lien à partager, comptes bloqués), données
+/* Réglages : compte (adresse, profil, pseudo, lien à partager, comptes bloqués), données
    de l'ancienne version, affichage (thème, carte, itinéraire, sous-catégories),
    sauvegarde JSON, application (installation, mise à jour, exemples, à propos),
    puis déconnexion et effacement (double confirmation). Une ligne de texte par
@@ -12,6 +12,7 @@ import {
   getPref, setPref, subcats, subcat, addSubcat, updateSubcat, removeSubcat, reorderSubcats
 } from '../store/settings.js';
 import { allRecos, reassignSubcat } from '../store/recommendations.js';
+import { me } from '../store/persons.js';
 import { getFilters, setFilters } from '../store/filters.js';
 import { on } from '../store/events.js';
 import { flushed } from '../store/cloud.js';
@@ -24,7 +25,7 @@ import { legacySummary, deleteLegacy } from '../services/legacy.js';
 import { loadDemo, removeDemo, hasDemo } from '../services/demo.js';
 import { APP_VERSION, IS_BETA, CATEGORIES, CATEGORY_KEYS, TAB_OF, SUBCAT_COLORS, PICKER_ICONS, MAP_STYLES, NAV_APPS } from '../config.js';
 import { esc, inkOn, longDate, clamp, haptic, isStandalone, lsGet, lsSet, plural } from '../utils.js';
-import { back } from '../router.js';
+import { back, go } from '../router.js';
 
 export const settingsHooks = { setTheme: null, getTheme: () => 'auto', checkUpdate: null, openInstall: null, logout: null };
 
@@ -70,6 +71,7 @@ function render() {
   wrap.innerHTML = '<h1 class="settings-title">Réglages</h1>'
     + group('Compte', [
       row({ title: currentUser()?.email || 'Compte' }),
+      row({ act: 'profile', title: 'Mon profil', chevron: true }),
       row({ act: 'pseudo', title: 'Pseudo', val: pseudo || 'Choisir', chevron: true }),
       pseudo && row({ act: 'invite', title: 'Partager mon lien' }),
       nBlocked && row({ act: 'blocked', title: 'Comptes bloqués', val: String(nBlocked), chevron: true })
@@ -481,6 +483,7 @@ export default {
         case 'subcats': openSubcats(); break;
         case 'about': openAbout(); break;
         case 'logout': doLogout(); break;
+        case 'profile': go(`#/personne/${encodeURIComponent(me().id)}`); break;
         case 'pseudo': choosePseudo(); break;
         case 'invite': shareInvite(); break;
         case 'blocked': openBlocked(); break;

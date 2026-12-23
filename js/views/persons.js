@@ -1,14 +1,18 @@
-/* Onglet Personnes : demandes à accepter, contacts, puis les autres personnes.
-   Triées par nombre de recommandations, avec la note moyenne de celles que j'ai
-   testées. */
+/* Onglet Personnes : demandes à accepter, bilan qui vient de finir (la première
+   semaine, jusqu'à ce qu'il soit ouvert), mon profil, contacts, puis les autres
+   personnes. Triées par nombre de recommandations, avec la note moyenne de celles
+   que j'ai testées. Un point signale un contact qui montre quelque chose de
+   nouveau sur son profil. */
 import { icon } from '../components/icons.js';
-import { avatar } from '../components/person-avatar.js';
+import { avatar, personRow } from '../components/person-avatar.js';
 import { score } from '../components/rating.js';
 import { badge } from '../components/tabbar.js';
 import { accept, decline, cancelRequest, contactMenu, openAddContact } from '../components/contacts.js';
 import { emptyState } from './empty.js';
-import { allPersons, personStats } from '../store/persons.js';
-import { contacts, asked, requests, inboxCount } from '../store/social.js';
+import { allPersons, personStats, me } from '../store/persons.js';
+import { contacts, asked, requests, inboxCount, myPseudo } from '../store/social.js';
+import { glance, hasNewPicks, myPicks } from '../store/picks.js';
+import { newRecap, recap, recapName } from '../store/recap.js';
 import { TEXT_DEBOUNCE } from '../config.js';
 import { esc, norm, debounce, plural, relTime } from '../utils.js';
 import { go } from '../router.js';
@@ -23,14 +27,30 @@ const PENDING = '<span>En attente</span>';
 function row({ p, s, link }) {
   const waiting = link && !link.linked;
   const total = s.total ? plural(s.total, ['reco', 'recos']) : '';
+  return personRow(p, {
+    sub: [link && '@' + link.pseudo, total].filter(Boolean).join(' · '),
+    mark: link?.linked && hasNewPicks(link.uid) ? '<i class="news-dot" role="img" aria-label="Nouveau sur son profil"></i>' : '',
+    end: waiting ? PENDING : s.avg != null ? score(s.avg) : ''
+  });
+}
+
+/* Ma ligne mène à mon profil. */
+function mineRow(p) {
+  const n = myPicks().length;
+  return personRow(p, {
+    sub: [myPseudo() && '@' + myPseudo(), n ? plural(n, ['coup de cœur', 'coups de cœur']) : 'Mon profil'].filter(Boolean).join(' · ')
+  });
+}
+
+function recapRow(period) {
+  const { received, tested } = recap(period);
   return `
-    <a class="row" href="#/personne/${encodeURIComponent(p.id)}">
-      ${avatar(p, 48)}
+    <a class="row" href="#/bilan">
+      <span class="bubble recap-mark">${icon('calendar', { size: 22 })}</span>
       <span class="row-main">
-        <span class="row-title"><span>${esc(p.name)}</span></span>
-        <span class="row-sub">${esc([link && '@' + link.pseudo, total].filter(Boolean).join(' · '))}</span>
+        <span class="row-title"><span>${esc(recapName(period))}</span></span>
+        <span class="row-sub">${[received && plural(received, ['reçue', 'reçues']), plural(tested, ['testée', 'testées'])].filter(Boolean).join(' · ')}</span>
       </span>
-      <span class="row-end">${waiting ? PENDING : s.avg != null ? score(s.avg) : ''}</span>
     </a>`;
 }
 
@@ -64,10 +84,11 @@ function render() {
   const linkOf = new Map(links.filter((c) => c.person).map((c) => [c.person.id, c]));
   const people = allPersons()
     .map((p) => ({ p, s: personStats(p.id), link: linkOf.get(p.id) }))
-    .filter(({ p, s, link }) => (link || !(p.isMe && s.total === 0)) && found(p.name, link?.pseudo))
+    .filter(({ p, link }) => !p.isMe && found(p.name, link?.pseudo))
     .sort((a, b) => b.s.total - a.s.total || a.p.name.localeCompare(b.p.name, 'fr'));
   const strangers = links.filter((c) => !c.person && found(c.pseudo));
   const waiting = k ? [] : requests();
+  const self = me() && found(me().name, myPseudo()) ? me() : null;
 
   const search = `<button type="button" class="rbtn bare" data-act="psearch" aria-label="Rechercher une personne">${icon('search', { size: 19 })}</button>`;
   const hasAny = links.length || allPersons().some((p) => !p.isMe || personStats(p.id).total);
@@ -77,7 +98,10 @@ function render() {
   const others = people.filter((x) => !x.link).map(row);
   const list = part('Contacts', linked, search)
     + part(links.length ? 'Autres personnes' : plural(others.length, ['personne', 'personnes']), others, linked.length ? '' : search);
-  body.innerHTML = part('Demandes', waiting.map(request)) + list + (!hasAny ? emptyState() : k && !list.length
+  const over = !k && newRecap();
+  const top = [over && recapRow(over), hasAny && self && mineRow(self)].filter(Boolean);
+  const own = top.length ? `<div class="list">${top.map(card).join('')}</div>` : '';
+  body.innerHTML = part('Demandes', waiting.map(request)) + own + list + (!hasAny ? emptyState() : k && !own && !list
     ? `<div class="empty"><h3>Personne ne s’appelle « ${esc(q)} »</h3><p>Vérifie l’orthographe, ou ajoute une recommandation avec ce prénom.</p></div>` : '');
 }
 
@@ -140,6 +164,10 @@ export default {
       topbar.classList.toggle('show', !titleVisible && !section.hidden);
     }, { rootMargin: '-60px 0px 0px 0px' }).observe(head);
   },
-  show() { render(); },
-  refresh() { render(); }
+  show() { this.refresh(); },
+  /* Les contacts peuvent arriver après la page : le coup d'œil se fait alors. */
+  refresh() {
+    render();
+    glance();
+  }
 };

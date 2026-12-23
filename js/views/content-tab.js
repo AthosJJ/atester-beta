@@ -1,12 +1,13 @@
 /* En-tête commun aux onglets Lieux, Films & séries et Livres & podcasts :
    grand titre, recherche, filtres et réglages, rangée de puces (types s'il y en
-   a plusieurs, puis sous-catégories), onglets de texte et tri, puces des filtres
-   actifs, et barre compacte quand le titre sort de l'écran.
+   a plusieurs, puis sous-catégories), onglets de texte, tri et « Au hasard »,
+   puces des filtres actifs, et barre compacte quand le titre sort de l'écran.
    L'en-tête n'est jamais reconstruit : seules ses parties dynamiques sont
    synchronisées (le clavier reste ouvert). */
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
 import { openFilterSheet } from '../components/filter-sheet.js';
+import { openLuck, canDraw } from '../components/luck.js';
 import { actionSheet } from '../components/bottom-sheet.js';
 import { textTabs, syncTabs, fitTabs } from '../components/text-tabs.js';
 import { toast } from '../components/toast.js';
@@ -75,7 +76,10 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     <div class="slide chip-row" role="toolbar" aria-label="${hasTypes(tab) ? 'Types et genres' : 'Sous-catégories'}"></div>
     <div class="tabs-row">
       ${textTabs(segment.label, segment.items, { attr: 'seg' })}
-      <button type="button" class="rbtn bare sort" data-act="sort">${icon('arrow-down-up', { size: 19 })}</button>
+      <span class="row-acts">
+        <button type="button" class="rbtn bare sort" data-act="sort">${icon('arrow-down-up', { size: 19 })}</button>
+        <button type="button" class="rbtn bare" data-act="luck" aria-label="Au hasard">${icon('dices', { size: 20 })}</button>
+      </span>
     </div>
     <div class="active-row" hidden></div>`;
   wrap.prepend(head);
@@ -93,6 +97,7 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
   const chipRow = head.querySelector('.chip-row');
   const tabsRow = head.querySelector('.tabs-row');
   const sortBtn = head.querySelector('.sort');
+  const luckBtn = head.querySelector('[data-act="luck"]');
   const activeRow = head.querySelector('.active-row');
   let chipSig = null;
 
@@ -143,6 +148,7 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
       case 'filters': openFilterSheet(tab, getCtx); break;
       case 'settings': go('#/reglages'); break;
       case 'sort': openSortMenu(tab, getCtx); break;
+      case 'luck': openLuck(tab, getCtx); break;
       default: break;
     }
   };
@@ -219,6 +225,7 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     chipRow.hidden = empty;
     tabsRow.hidden = empty && !segment.alwaysShow;
     sortBtn.hidden = empty;
+    luckBtn.hidden = !canDraw(tab, getCtx());
     head.querySelector('[data-act="search"]').hidden = empty;
     head.querySelector('[data-act="filters"]').hidden = empty;
     if (!empty) renderChips(pool, st);

@@ -394,9 +394,13 @@ svg.i { flex: none; display: block; }
 .tabs-row .tabs { min-width: 0; }
 .tabs.tight { gap: 14px; }
 .tabs.tight button { font-size: 16px; }
-.tabs.bare [aria-pressed="false"] .n { display: none; }
-.sort { margin-right: -12px; color: var(--muted); }
-.sort.on { color: var(--accent-ink); }
+.tabs.bare [aria-pressed="false"] .n, .tabs.mute .n { display: none; }
+.tabs.thin { gap: 12px; }
+.tabs.mute { gap: 10px; }
+.tabs.thin button { font-size: 15px; }
+.row-acts { flex: none; display: flex; margin-right: -10px; color: var(--muted); }
+.row-acts .rbtn { width: 40px; color: inherit; }
+.row-acts .sort.on { color: var(--accent-ink); }
 
 /* ════════ Lignes d'une liste ════════ */
 .list { display: flex; flex-direction: column; }
@@ -561,6 +565,67 @@ svg.i { flex: none; display: block; }
   font-size: 13px; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* ════════ Coups de cœur d'un profil ════════ */
+.picks-part { margin: 14px 0 30px; }
+.slide.picks { gap: 14px; scroll-snap-type: x proximity; }
+.pick { position: relative; flex: none; width: 112px; scroll-snap-align: start; }
+.pick .tile { display: block; width: 100%; }
+/* Lieux et podcasts : un carré, posé sur la même ligne de titres que les affiches. */
+.pick.square .tile { padding-top: 56px; }
+.pick.square .tile-poster { aspect-ratio: 1; }
+.picks.flat .pick.square .tile { padding-top: 0; }
+.pick .tile-poster .ph .i { margin: 0; opacity: 1; }
+.pick-add {
+  position: absolute; right: 6px; top: 126px;
+  width: 36px; height: 36px;
+  background: var(--accent-strong); color: var(--on-accent);
+  box-shadow: var(--shadow-2);
+}
+.picks.flat .pick-add { top: 70px; }
+.pick-add.in { background: var(--ok-fill); color: var(--on-ok); }
+.pick-new {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  width: 112px; height: 112px;
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--muted);
+  font-size: 14px; font-weight: 600;
+}
+.news-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+/* Aperçu d'une œuvre ou d'un lieu avant de l'ajouter */
+.peek { display: flex; flex-direction: column; align-items: center; padding: 4px 0 22px; }
+.peek .hero-poster { width: 132px; }
+.peek .hero-art { width: 148px; }
+.peek-who { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+/* « Au hasard » : les visuels défilent, puis la fiche tirée se pose. */
+.luck { display: flex; flex-direction: column; align-items: center; min-height: 384px; padding-top: 6px; }
+.luck-visual { flex: none; display: grid; place-items: center; height: 222px; }
+.luck.places { min-height: 296px; }
+.luck.places .luck-visual { height: 116px; }
+@media (max-height: 640px) {
+  .luck { min-height: 330px; }
+  .luck-visual { height: 174px; }
+  .luck .hero-poster { width: 114px; }
+  .luck .hero-art { width: 138px; }
+}
+.luck-visual > * { animation: heroIn .6s var(--spring-soft) both; }
+.luck.drawing .luck-visual > * { animation: none; transform: scale(.94); filter: saturate(.7); }
+.luck-card { width: 100%; transition: opacity .3s var(--ease); }
+.luck.drawing .luck-card { opacity: 0; transition: none; }
+.luck .peek-who { justify-content: center; font-size: 15px; color: var(--ink-2); }
+.luck [data-near] { margin-top: 18px; }
+/* Ligne à cocher */
+.tick {
+  flex: none;
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line-2);
+  color: transparent;
+  transition: background .2s, box-shadow .2s;
+}
+[aria-pressed="true"] > .tick { background: var(--accent-strong); box-shadow: none; color: var(--on-accent); }
 
 /* ════════ Avatars ════════ */
 .avatar {
@@ -1305,7 +1370,7 @@ a.tag:active { transform: scale(.94); transition-duration: .12s; }
 }
 .stat b { display: block; font: 700 24px/1.1 var(--font-title); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .stat span { font-size: 12px; font-weight: 600; color: var(--muted); }
-#view-personne .tabs { justify-content: center; margin-bottom: 18px; }
+#view-personne .tabs, #view-bilan .tabs { justify-content: center; margin-bottom: 18px; }
 .fold { margin-bottom: 22px; }
 .fold-head {
   display: flex; align-items: center; gap: 12px;
@@ -1322,6 +1387,15 @@ a.tag:active { transform: scale(.94); transition-duration: .12s; }
 .fold[data-fold="dropped"] .fold-head h3 { font: 500 15px/1.2 var(--font-ui); letter-spacing: 0; color: var(--muted); }
 .fold .out { display: none; } /* le titre le dit déjà */
 .list + .fold, .poster-grid + .fold { margin-top: 18px; }
+
+/* ════════ Bilan ════════ */
+.period { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px; }
+.period h2 { font: 700 26px/1.2 var(--font-title); letter-spacing: -0.01em; color: var(--ink); }
+.period .rbtn:disabled { opacity: .25; }
+#view-bilan .list-label { margin-top: 30px; }
+#view-bilan .btn.block { margin-top: 36px; }
+.to-recap { margin-top: 18px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.recap-mark { width: 48px; height: 48px; --c: var(--accent-soft); --ci: var(--accent-ink); }
 
 /* ════════ Contacts et échanges ════════ */
 .list-label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 18px 0 2px; }

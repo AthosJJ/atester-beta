@@ -9,6 +9,8 @@ rules_version = '2';
 //  - Échanges d'À tester (2.3) : pseudos lisibles un par un ; contacts et envois
 //    lisibles par les deux comptes concernés seulement ; signalements lus
 //    dans la console seulement.
+//  - Recos montrées sur un profil (2.6) : lisibles par les contacts acceptés de
+//    leur propriétaire seulement.
 //  - Tout le reste est refusé.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -144,6 +146,17 @@ service cloud.firestore {
           && sent().diff(resource.data).affectedKeys().hasOnly(['thread', 'lastAt', 'lastBy'])
           && touched() && oneMore();
         allow delete: if signedIn() && me() in resource.data.members;
+      }
+
+      // Recos montrées sur un profil : un document par compte, écrit par son
+      // propriétaire, lu par ses contacts acceptés, jamais en liste.
+      match /picks/{uid} {
+        allow get: if signedIn() && (me() == uid || linked(me(), uid));
+        allow create, update: if signedIn() && me() == uid && agreed()
+          && sent().keys().hasOnly(['items', 'at'])
+          && sent().items is string && sent().items.size() <= 250000
+          && sent().at == request.time;
+        allow delete: if signedIn() && me() == uid;
       }
 
       // Signalements : l'app les écrit, ils ne se lisent que dans la console.

@@ -3,15 +3,17 @@
    et l'action principale « Marquer comme testé » dans la zone du pouce. */
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
-import { subBubble, statusBadge, imageOf, isPortrait, img, placeholder } from '../components/reco-card.js';
+import { statusBadge, imageOf, bigVisual, factsHtml } from '../components/reco-card.js';
 import { starInput, bindStarInput } from '../components/rating.js';
 import { actionSheet } from '../components/bottom-sheet.js';
 import { toast } from '../components/toast.js';
 import { openDoneSheet, markTodo, markDropped, toggleFav, deleteWithUndo } from '../components/reco-actions.js';
 import { openSend } from '../components/send.js';
+import { togglePick } from '../components/picks.js';
 import { getReco, updateReco } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
+import { isShown } from '../store/picks.js';
 import { loadLeaflet, attachBaseLayer, pinIcon, placeUrl } from '../services/map.js';
 import { directionsButton } from '../components/directions.js';
 import { watchPage } from '../services/tmdb.js';
@@ -21,7 +23,7 @@ import { refreshFilm, freshen } from '../services/freshen.js';
 import { errorMessage } from '../services/http.js';
 import { openEdit } from './add.js';
 import { STATUS, CATEGORIES, MAP_MAX_ZOOM } from '../config.js';
-import { esc, cssUrl, relDate, safeUrl, hostOf, copyText, plural, IS_IOS } from '../utils.js';
+import { esc, cssUrl, relDate, safeUrl, hostOf, copyText, IS_IOS } from '../utils.js';
 import { back } from '../router.js';
 
 let section, navbar, heroEl, bodyEl, bar;
@@ -44,17 +46,14 @@ function heroHtml(r, sub) {
     if (d.lat != null) return '<div class="hero-map"><div class="map" aria-label="Mini-carte"></div></div>';
     return `<div class="hero">
       <div class="hero-back"><div class="hero-bg tint" style="background:linear-gradient(160deg, color-mix(in srgb, ${sub.color} 30%, var(--bg)), var(--bg))"></div></div>
-      <div class="hero-visual">${subBubble(sub, 104, 46).replace('class="bubble"', 'class="bubble hero-bubble"')}</div>
+      <div class="hero-visual">${bigVisual(r)}</div>
     </div>`;
   }
   const src = imageOf(r, 'w500');
   const bg = src
     ? `<div class="hero-bg" style="background-image:${esc(cssUrl(src))}"></div>`
     : `<div class="hero-bg tint" style="background:linear-gradient(160deg, color-mix(in srgb, ${sub.color} 34%, var(--bg)), var(--bg))"></div>`;
-  const visual = isPortrait(r.category)
-    ? `<div class="hero-poster">${src ? img(src, r) : placeholder(r, { withIcon: true, iconSize: 30 })}</div>`
-    : `<div class="hero-poster hero-art">${src ? img(src, r) : placeholder(r, { withIcon: true, iconSize: 34 })}</div>`;
-  return `<div class="hero"><div class="hero-back">${bg}</div><div class="hero-visual">${visual}</div></div>`;
+  return `<div class="hero"><div class="hero-back">${bg}</div><div class="hero-visual">${bigVisual(r)}</div></div>`;
 }
 
 async function initMiniMap(r) {
@@ -103,20 +102,6 @@ function platformLink(d, name) {
   const text = esc(name) + (d.free?.includes(name) ? '<span class="free">gratuit</span>' : '');
   if (!url) return `<span class="tag platform">${text}</span>`;
   return `<a class="tag platform" href="${esc(url)}" target="_blank" rel="noopener">${text}${icon('external-link', { size: 14 })}</a>`;
-}
-
-/* Sous le titre : « Lyon · Café », « 2021 · Film » puis les genres, « Albert Camus ·
-   1942 · 191 pages » puis le genre. « Autre » ne s'écrit que s'il n'y a rien d'autre. */
-function factLines(r, sub) {
-  const d = r.details;
-  const kind = sub.key === 'other' ? '' : sub.label;
-  const lines = {
-    place: [[d.city, kind]],
-    screen: [[d.year, kind, d.seasons && plural(d.seasons, ['saison', 'saisons'])], [(d.genres || []).join(', ')]],
-    book: [[d.author, d.year, d.pages && `${d.pages} pages`], [kind]],
-    podcast: [[d.showName !== r.title && d.showName, d.author, kind]]
-  }[r.category].map((parts) => parts.filter(Boolean).join(' · ')).filter(Boolean);
-  return lines.length ? lines : [sub.label];
 }
 
 const block = (title, html) => `<section class="dblock">${title ? `<h2 class="block-title">${title}</h2>` : ''}${html}</section>`;
@@ -175,7 +160,7 @@ function render() {
 
   bodyEl.innerHTML = `
     <h1 class="dtitle">${esc(r.title)}</h1>
-    ${factLines(r, sub).map((line) => `<p class="dline">${esc(line)}</p>`).join('')}
+    ${factsHtml(r)}
     ${r.status === 'todo' ? '' : `<div class="dmeta">${statusBadge(r)}</div>`}
 
     ${block(`Recommandé par<span class="when">${esc(relDate(r.recommendedAt))}</span>`, `
@@ -252,6 +237,7 @@ async function more(r) {
   if (!hasExternal(r)) actions.push({ label: 'Compléter les infos', value: 'complete', icon: 'wand-sparkles' });
   if (r.category === 'screen' && r.details.tmdbId) actions.push({ label: 'Actualiser les plateformes', value: 'platforms', icon: 'refresh-cw' });
   actions.push({ label: 'Envoyer à…', value: 'send', icon: 'send' });
+  if (r.status !== 'dropped') actions.push({ label: isShown(r.id) ? 'Retirer de mon profil' : 'Montrer sur mon profil', value: 'pick', icon: 'heart' });
   actions.push({ label: IS_IOS ? 'Partager' : 'Partager ou copier', value: 'share', icon: 'share' });
   actions.push({ label: 'Modifier', value: 'edit', icon: 'pencil' });
   actions.push({ label: 'Supprimer', value: 'delete', icon: 'trash-2', danger: true });
@@ -261,6 +247,7 @@ async function more(r) {
   else if (v === 'complete') openEdit(r.id, { research: true });
   else if (v === 'platforms') refreshPlatforms(r);
   else if (v === 'send') openSend(r.id);
+  else if (v === 'pick') togglePick(r.id);
   else if (v === 'share') share(r);
   else if (v === 'edit') openEdit(r.id);
   else if (v === 'delete') deleteWithUndo(r.id);

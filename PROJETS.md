@@ -1,6 +1,6 @@
 # À tester — projets en cours et en attente
 
-Le projet 1 est en ligne depuis la 2.5.1. Pour les autres, ne rien réaliser sans nouvelle demande. Les projets 2 et 3 iront d'abord sur la bêta.
+Le projet 1 est en ligne depuis la 2.5.1. Le projet 2 et le début du projet 3 sont sur la bêta (2.6.0). Pour le reste, ne rien réaliser sans nouvelle demande ; les nouveautés vont d'abord sur la bêta.
 
 ## 1. Contacts, envois et conversations (en ligne depuis la 2.5.1)
 
@@ -36,32 +36,36 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 - « Plus anciens » peut s'afficher dans une conversation alors que rien de plus ancien n'existe avec cette personne ; il disparaît après la recherche.
 - Les messages ne sont pas chiffrés de bout en bout : ils se lisent dans la console.
 
-## 2. Recos sur le profil (idée du 23 décembre 2026)
+## 2. Recos sur le profil (sur la bêta depuis la 2.6.0)
 
-Demande : « des options de « recommandations publiques » sur le profil des personnes ».
+Demande : « des options de « recommandations publiques » sur le profil des personnes ». Ce que fait l'app : AMELIORATIONS.md §27.
 
-**Proposition**
+**Décision du 23 décembre 2026** : visibles par ses contacts seulement. La note est au choix de chacun, éteinte au départ.
 
-- Sur une fiche, « Montrer sur mon profil », éteint par défaut, 30 recos au plus.
-- Visibles par ses contacts seulement, sur leur fiche de cette personne : « Ses coups de cœur », avec « Ajouter » en un toucher. La reco arrive avec « Recommandé par Léna ».
-- Ce qui se voit : la fiche descriptive, comme pour un envoi, et ma note si je le veux. Jamais ce qu'on m'en a dit, mon avis, ni qui me l'a conseillée.
-- Données : un document par compte, `apps/atester/picks/{uid}`, donc une seule lecture par visite. Une règle à ajouter, sans toucher aux autres : écrit par son propriétaire, lu par ses contacts acceptés, mêmes contrôles que `shares`. Contact retiré ou bloqué : plus d'accès.
+**Données** (tout est nouveau, rien d'existant n'est modifié)
+
+- `apps/atester/picks/{uid}` → `items` (texte JSON de 250 000 caractères au plus : 30 fiches au même format que l'`item` d'un envoi, avec `at` et `rating` si la note est montrée) et `at`. Un document par compte, donc une seule lecture par visite.
+- Privé, dans `social` : `picks` (fiche → moment du choix), `showRatings`, `picksSeen` (contact → jusqu'où j'ai regardé).
+
+**Règles** : bloc `picks` de `firestore.rules`, à publier dans la console. Écrit et supprimé par son propriétaire, lu par lui et ses contacts acceptés, jamais en liste. Vérifié sur l'émulateur : 215 contrôles au total, et 459 demandes comparées avant et après, sans changement hors de ce bloc.
+
+**Ce qui reste**
+
+- Passer sur la version de base après essai.
 - Une page ouverte à tous par un lien viendrait après le site et la conformité (projets 4 et 5) : il faut alors modérer, traiter les signalements et protéger les mineurs.
-
-**À trancher** : contacts seulement (conseillé) ou ouvert à tous ; note montrée ou non.
 
 ## 3. Donner envie d'y revenir (idées du 23 décembre 2026)
 
 Demande : « un système qui permet d'augmenter l'attractivité de l'app à l'usage ». Du plus simple au plus lourd ; les quatre premières ne demandent ni règle, ni serveur, ni forfait payant.
 
-1. **Au hasard** : dans Films & séries, un film tiré parmi « À voir », sur les plateformes choisies. Même chose pour un livre, ou pour un lieu à moins d'un kilomètre.
-2. **Bilan** du mois ou de l'année : combien de recos reçues et testées, qui conseille le mieux, une image à partager. Calculé sur le téléphone.
+1. **Au hasard** : sur la bêta depuis la 2.6.0 (AMELIORATIONS.md §27).
+2. **Bilan** du mois ou de l'année : sur la bêta depuis la 2.6.0.
 3. **À côté de toi** : à l'ouverture de Lieux, les adresses à tester les plus proches en tête, sans avoir à choisir le tri « Distance ».
 4. **Tes recos ont plu** : dans Échanges, combien de recos envoyées ont été testées et aimées (« Le dire à… » le fournit déjà).
 5. **À voir ensemble** : ce que deux contacts veulent voir tous les deux (après le projet 2).
 6. **Notifications** : le plus efficace pour faire revenir, mais il faut un serveur (forfait Blaze) ou l'app native.
 
-Avis : commencer par 1 et 2. À éviter : points, classements et séries de jours, qui poussent à remplir l'app plutôt qu'à s'en servir.
+Avis : ensuite la 4, qui se nourrit des profils et des envois. À éviter : points, classements et séries de jours, qui poussent à remplir l'app plutôt qu'à s'en servir.
 
 ## 4. Sécurité et hébergement (à préparer, demande du 23 décembre 2026)
 

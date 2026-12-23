@@ -39,6 +39,7 @@ import recoDetailView from './views/reco-detail.js';
 import settingsView from './views/settings.js';
 import exchangesView, { toldText, talkUrl } from './views/exchanges.js';
 import conversationView from './views/conversation.js';
+import recapView from './views/recap.js';
 import { CATS_OF, TAB_OF } from './config.js';
 import { $, esc, plural, lsGet, lsSet, isStandalone, IS_IOS } from './utils.js';
 
@@ -51,6 +52,7 @@ const VIEWS = {
   personne: personDetailView,
   echanges: exchangesView,
   echange: conversationView,
+  bilan: recapView,
   reglages: settingsView
 };
 /* Écrans où paraissent contacts et envois. */
