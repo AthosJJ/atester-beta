@@ -56,7 +56,7 @@ Demande : « un système qui permet d'augmenter l'attractivité de l'app à l'us
 
 1. **Au hasard** : dans Films & séries, un film tiré parmi « À voir », sur les plateformes choisies. Même chose pour un livre, ou pour un lieu à moins d'un kilomètre.
 2. **Bilan** du mois ou de l'année : combien de recos reçues et testées, qui conseille le mieux, une image à partager. Calculé sur le téléphone.
-3. **À côté de toi** : à l'ouverture de Lieux, les adresses à tester les plus proches.
+3. **À côté de toi** : à l'ouverture de Lieux, les adresses à tester les plus proches en tête, sans avoir à choisir le tri « Distance ».
 4. **Tes recos ont plu** : dans Échanges, combien de recos envoyées ont été testées et aimées (« Le dire à… » le fournit déjà).
 5. **À voir ensemble** : ce que deux contacts veulent voir tous les deux (après le projet 2).
 6. **Notifications** : le plus efficace pour faire revenir, mais il faut un serveur (forfait Blaze) ou l'app native.
@@ -77,9 +77,9 @@ Avis : commencer par 1 et 2. À éviter : points, classements et séries de jour
 | Compte GitHub volé : on change l'app de tout le monde | Double authentification, codes de secours gardés hors du téléphone | Gratuit |
 | Compte Google volé : toute la base | Pareil | Gratuit |
 | Mot de passe trop simple | L'app exige déjà 8 caractères à l'inscription. La même règle dans la console (Authentication › Paramètres) l'imposerait aussi hors de l'app ; vérifier d'abord que Lecture l'accepte | Gratuit |
-| Robot qui crée des comptes ou lit en masse : le quota gratuit du jour est épuisé et l'app s'arrête jusqu'au lendemain, sans facture | App Check sur Firestore (reCAPTCHA Enterprise, 10 000 vérifications gratuites par mois) : seule l'app est servie. À coder et à essayer sur la bêta. Il vaut pour tout le projet Firebase : l'activer seulement quand Lecture l'a aussi et que chaque téléphone est à jour, sinon ils n'ont plus accès à leurs données. Pour la connexion elle-même, il faut une option payante de Firebase | Gratuit |
+| Robot qui crée des comptes ou lit en masse : le quota gratuit du jour est épuisé, la synchronisation s'arrête jusqu'au lendemain (9 h à Paris), sans facture. L'app garde les fiches du téléphone et envoie les changements ensuite | App Check sur Firestore (reCAPTCHA Enterprise, 10 000 vérifications gratuites par mois) : seule l'app est servie. À coder et à essayer sur la bêta. Il vaut pour tout le projet Firebase : l'activer seulement quand Lecture l'a aussi et que chaque téléphone est à jour, sinon ils n'ont plus accès à leurs données. Pour la connexion elle-même, il faut une option payante de Firebase | Gratuit |
 | Données perdues (erreur dans une mise à jour, fausse manœuvre) | Aujourd'hui, « Exporter » dans les Réglages, compte par compte. Sauvegarde automatique de toute la base : forfait Blaze seulement | Quelques centimes |
-| Clé Google Books recopiée (tout compte connecté peut la lire) | La limiter à l'adresse du site dans la console Google Cloud | Gratuit |
+| Clé Google Books recopiée (tout compte connecté peut la lire) | Dans la console Google Cloud (API et services › Identifiants), la limiter à deux adresses : `https://athosjj.github.io` et `https://athosjj.github.io/*`. Sans nom de dossier, car le navigateur ne transmet que le domaine (vérifié sur l'app et la bêta) ; vaut aussi pour Lecture. Y ajouter le nom de domaine le jour venu. Clé TMDB : la remplacer dans Firestore en cas d'abus | Gratuit |
 | Texte piégé reçu d'un autre compte | Déjà vérifié champ par champ et affiché comme du texte ; ajouter une politique de sécurité du contenu (CSP) dans `index.html` | Gratuit |
 | Facture imprévue, une fois sur Blaze | Alerte de budget : elle prévient, elle ne coupe pas Firestore | Gratuit |
 
