@@ -98,6 +98,8 @@ svg.i { flex: none; display: block; }
 }
 .login-title { font: 700 30px/1.1 var(--font-title); letter-spacing: -0.01em; text-align: center; }
 .login-sub { margin: 8px 8px 24px; text-align: center; font-size: 15px; color: var(--muted); }
+.login-title + .login-form { margin-top: 26px; }
+.login .switch-row { margin-bottom: 18px; }
 .login-note {
   margin-bottom: 18px;
   padding: 12px 14px;
@@ -684,17 +686,15 @@ svg.i { flex: none; display: block; }
   80% { transform: translateX(2px); }
 }
 
-/* Boutons ronds avec libellé (fiche personne, fiche détail) */
-.round-actions { display: flex; justify-content: center; gap: 18px; margin: 18px 0 8px; }
+/* Bouton rond avec libellé (fiche personne) */
 .ract {
   display: flex; flex-direction: column; align-items: center; gap: 7px;
-  width: 70px;
+  margin: 18px auto 8px;
+  padding: 0 12px;
   font-size: 12px; font-weight: 600; color: var(--ink-2);
-  text-align: center;
 }
-.ract .rbtn { width: 54px; height: 54px; background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+.ract .rbtn { width: 54px; height: 54px; background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--shadow-accent); }
 .ract:active .rbtn { transform: scale(.86); transition-duration: .12s; }
-.ract.primary .rbtn { background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--shadow-accent); }
 
 /* ════════ Barre d'onglets flottante ════════ */
 .tabbar {
@@ -909,7 +909,7 @@ a.asheet-btn { text-decoration: none; }
 .textarea { min-height: 88px; resize: vertical; line-height: 1.45; }
 input[type="date"].input { min-height: 50px; line-height: 24px; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
-.input-wrap { position: relative; }
+.input-wrap { position: relative; display: block; }
 .input-wrap .input { padding-right: 52px; }
 .input-wrap .rbtn { position: absolute; right: 5px; top: 5px; width: 40px; height: 40px; box-shadow: none; background: var(--bg-2); }
 .field-row { display: flex; gap: 10px; }
@@ -1427,6 +1427,9 @@ a.tag.platform .i { opacity: .7; }
 .navbar.titled .navbar-title { opacity: 1; transform: none; }
 .navbar.titled + .vwrap { padding-top: 56px; }
 .loading { display: grid; place-items: center; padding: 70px 0; }
+.loading.mini { height: 40px; padding: 0; }
+.older { display: flex; margin: 0 auto; }
+.list + .older, .list + .loading { margin-top: 14px; }
 
 .xcard {
   display: grid; gap: 12px;
@@ -1445,38 +1448,50 @@ a.tag.platform .i { opacity: .7; }
 .request .row-main { flex: 1 1 auto; max-width: calc(100% - 60px); }
 .request .row-title span { display: block; white-space: nowrap; }
 .request-acts { flex: none; display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.xfrom { display: flex; align-items: center; gap: 9px; font-size: 14px; }
-.xfrom b { font-weight: 600; }
-.xfrom time { margin-left: auto; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 /* Titres sur deux lignes au plus : rarement coupés. */
-.xcard .row-title span:not(.dot), .xrow .row-title > span:not(.dot) {
+.xcard .row-title span {
   white-space: normal; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-ink); }
-.xitem { display: flex; align-items: center; gap: 12px; color: inherit; }
-.xitem .thumb.poster { width: 58px; height: 87px; }
-.said {
-  margin-top: 5px;
-  font-size: 15px; line-height: 1.4;
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-}
-.xacts { display: flex; gap: 8px; }
-.xacts .btn { flex: 1; }
-.conv-top .xacts { margin-top: 10px; }
-.row-said { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14.5px; color: var(--ink-2); }
+
+/* Une ligne par personne : son nom, puis la dernière chose échangée */
+.xline { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.xline .row-title { flex: 1; min-width: 0; }
+.xline time { flex: none; font-size: 12.5px; color: var(--muted); }
+.xline .badge { position: static; flex: none; box-shadow: none; }
+.row-said { flex: 1; display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 20px; font-size: 14.5px; color: var(--muted); }
 .row-said > * { flex: none; }
 .row-said .ellipsis { flex: 0 1 auto; min-width: 0; }
+.row-said.new { font-weight: 600; color: var(--ink); }
 
-/* Conversation */
+/* Conversation : recos et messages, les siens à gauche, les miens à droite */
 .conv-who { flex: 1; min-width: 0; display: flex; justify-content: center; font-size: 17px; font-weight: 600; }
 .conv-who, .conv-who a { align-items: center; gap: 8px; }
 .conv-who a { display: flex; min-width: 0; min-height: 44px; color: var(--ink); }
 #view-echange { padding-bottom: calc(var(--bar, 64px) + var(--kb, 0px) + 14px); }
-.thread { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 14px; }
-.day { align-self: center; margin: 10px 0 6px; font-size: 12.5px; color: var(--muted); }
+.conv-older { padding-top: 8px; }
+.thread { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.day { align-self: center; margin: 14px 0 6px; font-size: 12.5px; color: var(--muted); }
+.thread .xcard {
+  width: min(88%, 330px);
+  margin: 4px 0;
+  padding: 12px;
+  border-radius: 20px 20px 20px 7px;
+  transition: opacity .2s;
+}
+.thread .xcard.me { align-self: flex-end; border-radius: 20px 20px 7px 20px; background: var(--accent-soft); box-shadow: none; }
+.xhead { display: flex; align-items: flex-start; }
+.xhead .rbtn, .msg-aim .rbtn { background: none; box-shadow: none; color: var(--muted); }
+.xhead .rbtn { margin: -7px -7px 0 2px; }
+.xitem { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; }
+.said { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.xacts { display: flex; gap: 8px; }
+.xacts .btn { flex: 1; }
+.xend { display: flex; align-items: center; min-height: 24px; }
+.xend .btn { margin-left: auto; }
+.xcard.me .status { background: var(--card); }
+.xcard.refused .thumb { opacity: .5; }
+.xcard.refused .row-title, .xcard.refused .said { color: var(--muted); }
 .bub {
   max-width: 76%;
   padding: 10px 14px;
@@ -1496,15 +1511,33 @@ a.tag.platform .i { opacity: .7; }
 .bub.note { display: grid; gap: 4px; padding: 13px 16px; }
 .bub.me .stars-inline { color: color-mix(in srgb, var(--star) 75%, var(--on-accent)); }
 .bub.me .stars-inline .off { color: inherit; opacity: .28; }
-.bub.wait { opacity: .6; }
-.bub.pop { animation: pop .35s var(--spring-soft) both; }
+/* Reco dont parle un message qui n'est pas juste en dessous d'elle */
+.bub-of {
+  position: relative;
+  display: flex; align-items: center; gap: 5px;
+  max-width: 100%;
+  margin-bottom: 2px;
+  font-size: 13px; font-weight: 600;
+  color: var(--muted);
+}
+.bub-of::before { content: ""; position: absolute; inset: -12px -14px -8px; }
+.bub-of .i { flex: none; }
+.bub.me .bub-of { color: inherit; }
+.bub.wait, .xcard.wait { opacity: .6; }
+.thread .pop { animation: pop .35s var(--spring-soft) both; }
+.upward {
+  position: fixed; z-index: 58;
+  top: calc(var(--sat) + 62px); left: 0; right: 0;
+  width: fit-content;
+  margin: 0 auto;
+}
 .msg-bar {
   position: fixed;
   left: 0; right: 0; bottom: calc(var(--kb, 0px) - var(--vv-shift, 0px));
   max-width: var(--maxw);
   margin: 0 auto;
   z-index: 65;
-  display: flex; align-items: flex-end; gap: 8px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px;
   padding: 10px 14px max(10px, calc(var(--sab) + 4px - var(--kb, 0px)));
   background: var(--bg);
   border-top: .5px solid var(--line);
@@ -1525,6 +1558,8 @@ a.tag.platform .i { opacity: .7; }
 }
 .msg-bar textarea::placeholder { color: var(--faint); }
 .msg-bar .send { background: var(--accent-strong); color: var(--on-accent); box-shadow: none; }
+.msg-aim { flex: 0 0 100%; min-width: 0; display: flex; align-items: center; gap: 8px; margin: -4px 0; padding-left: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.msg-aim .ellipsis { flex: 1; min-width: 0; }
 
 /* ════════ Réglages ════════ */
 .settings-title { font: 700 30px/1.1 var(--font-title); letter-spacing: -0.01em; margin: 54px 4px 16px; }

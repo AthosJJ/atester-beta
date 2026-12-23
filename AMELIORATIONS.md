@@ -232,7 +232,7 @@ Demande : s'ajouter entre utilisateurs, s'envoyer des recommandations, y répond
 - **Pseudo** : choisi au premier échange, avec « J'ai 15 ans ou plus ». 3 à 20 caractères, unique sans tenir compte des majuscules, modifiable dans Réglages › Échanges. C'est la seule chose que les autres voient, jamais l'e-mail. Pas d'annuaire : il faut le pseudo exact, ou un lien partagé.
 - **Contacts** : une demande, puis l'accord de l'autre. Personne ne reçoit rien d'un inconnu. À l'ajout, « Qui est @marc ? » rattache le compte à une personne de la liste : ses recos arrivent sous son prénom.
 - **Envoyer à…** : bouton sur chaque fiche et dans l'appui long, vers un ou plusieurs contacts, avec un mot. Seule la fiche descriptive part (titre, affiche, adresse, lien). Jamais la note, l'avis, le statut, ce qu'on en a dit, ni qui l'a conseillée.
-- **Échanges** (depuis Personnes, avec une pastille) : Reçues, à ajouter ou non ; Envoyées, avec « Dans sa liste ». « Non merci » reste privé : l'autre voit « Envoyée ».
+- **Échanges** (depuis Personnes, avec une pastille) : Reçues, à ajouter ou non ; Envoyées, avec « Dans sa liste ». « Non merci » reste privé : l'autre voit « Envoyée ». (Réunis par personne en 2.4.0.)
 - **Ajouter** crée la fiche, avec le contact dans « Recommandé par » et son mot dans « Ce qu'on m'en a dit ». Fiche et état changent dans une seule écriture : tout passe, ou rien. Déjà dans la liste : la fiche est complétée.
 - **Conversation** sur chaque reco (100 messages au plus), et **« Le dire à Marc »** quand on note une reco d'un contact : éteint la première fois, ensuite comme la dernière fois.
 - **Signaler, bloquer, supprimer** dans le menu d'une conversation. Bloquer coupe le contact et masque les échanges. Les signalements se lisent dans la console Firebase, sous `apps/atester/reports`.
@@ -242,3 +242,17 @@ Demande : s'ajouter entre utilisateurs, s'envoyer des recommandations, y répond
 - **Bouton « Valider »** : contraste corrigé dans les deux thèmes (4,2:1 en clair, 2,2:1 en sombre auparavant).
 
 **Bêta et version publiée** partagent les mêmes comptes et les mêmes fiches. Dans un même navigateur, elles ne partagent plus rien d'autre : session, cache Firestore, stockage local et caches ont un nom propre à la bêta. Il faut donc se reconnecter une fois sur la bêta. Réglages y affiche « bêta » à côté du numéro de version.
+
+## 24. Version 2.4.0 (bêta) : un seul endroit par personne
+
+Retours après les premiers échanges. Rien à republier dans la console : mêmes règles, mêmes données que la 2.3.0. Les deux versions se parlent.
+
+- **Échanges par personne** (demandé, remplace Reçues, Envoyées et la conversation de chaque reco) : une ligne par personne, et tout ce qui a été envoyé et reçu dans une seule conversation, les siens à gauche, les miens à droite. Un message reste rattaché à une reco : la dernière, ou celle qu'on choisit par son menu « … » › Répondre. Quand elle est plus haut, le message rappelle son titre et le toucher y remonte.
+- **Recos refusées** (demandé) : après « Non merci », la reco reste dans la conversation, marquée « Refusée », avec « Ajouter ». Celles refusées en 2.3.0 y sont aussi. L'autre voit toujours « Envoyée ».
+- **Pseudo à l'inscription** (demandé) : obligatoire pour les nouveaux comptes, avec « J'ai 15 ans ou plus ». Interrompu, il est redemandé au lancement suivant. Les comptes déjà créés gardent le choix au premier échange. Si le serveur refuse (règles non publiées, quota), l'app s'ouvre quand même.
+- **Fiche d'une personne** (demandé, écart avec SPEC.md) : seul le + reste, sans « Ses lieux » ni « Plus ». Ses lieux se retrouvent avec le filtre Personne de l'onglet Lieux. « Nos échanges » est dans le menu « … ».
+- **Ce + choisit la personne d'avance** : il ouvrait le formulaire sans elle, deux boutons portant le même nom dans le code.
+- **Textes d'exemple supprimés** (demandé, comme en 2.2.4 sur la version publiée) : « Prends la quenelle… » et tous les autres. Pour un podcast, « Par » s'appelle « Auteur ou radio ».
+- **« Afficher le mot de passe »** : le bouton était hors de l'écran depuis la 2.0.0.
+- **Faux refus** : quand le réseau coupait juste après un envoi, Firestore le renvoyait et les règles refusaient ce doublon. L'app annonçait « Message refusé », ou « Ce pseudo est déjà pris », pour ce qui était bien arrivé. Elle vérifie maintenant avant de le dire.
+- Une conversation s'ouvre au premier élément non lu. Un message qui arrive pendant qu'on lit plus haut est annoncé sans faire bouger la page. « n recos à voir » remonte à la dernière reco sans réponse.

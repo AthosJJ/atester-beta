@@ -13,7 +13,7 @@ import {
 import { db } from '../services/firebase.js';
 import { APP_KEY, DELETE, currentUid, appRef, follow, together, setApp, put } from './cloud.js';
 import { on, emit } from './events.js';
-import { getMeta, cacheMeta, subcats } from './settings.js';
+import { getMeta, setMeta, cacheMeta, subcats } from './settings.js';
 import { getPerson } from './persons.js';
 import { normalizeReco, findDuplicate, getReco, cacheRecos, recoOps } from './recommendations.js';
 import { CATEGORY_KEYS } from '../config.js';
@@ -23,7 +23,7 @@ export const TEXT_MAX = 500;      // un mot ou un message
 export const THREAD_MAX = 100;    // messages par conversation
 const DETAILS_MAX = 5800;         // la règle s'arrête à 6 000 caractères
 const TERMS = 1;                  // âge confirmé, exigé par les règles avant tout échange
-const PAGE = 30;                  // conversations lues à l'ouverture
+const PAGE = 60;                  // envois lus à l'ouverture
 const DISMISSED_MAX = 500;
 
 const inApp = (name, ...id) => (id.length ? doc(db, 'apps', APP_KEY, name, ...id) : collection(db, 'apps', APP_KEY, name));
@@ -36,6 +36,7 @@ let linksReady = false;           // contacts confirmés par le serveur
 let loaded = false;               // au moins une première liste d'envois
 let started = null;
 let shown = PAGE;
+let older = null;                 // recherche d'envois plus anciens (voir loadMore)
 let ordered = true;               // faux tant que l'index n'existe pas dans la console
 
 /* ——— Erreurs, en clair pour qui appelle ——— */
@@ -74,6 +75,16 @@ const write = (promise) => Promise.race([
   promise.then(() => true), wait(navigator.onLine ? 8000 : 0).then(() => false)
 ]).catch((err) => { throw explain(err); });
 
+/* Réseau coupé juste après une écriture : Firestore la renvoie, et les règles
+   refusent ce doublon. Un refus ne compte que si rien n'est déjà fait. */
+const once = (promise, done) => promise.catch(async (err) => {
+  if (err?.code !== 'permission-denied' || !(await done().catch(() => false))) throw err;
+});
+const there = (ref, test = () => true) => () => getDocFromServer(ref).then((d) => d.exists() && test(d.data()));
+/* Les règles ne laissent pas lire un document qui n'existe plus. */
+const gone = (ref) => () => getDocFromServer(ref).then((d) => !d.exists(), (err) => err.code === 'permission-denied');
+const remove = (ref) => write(once(deleteDoc(ref), gone(ref)));
+
 /* ——— Espace privé ——— */
 
 const mine = () => getMeta('social', null) || {};
@@ -99,6 +110,12 @@ const saveMine = (patch) => setApp({ social: keepMine(patch) });
 
 export const myPseudo = () => mine().pseudo || '';
 export const isOpen = () => Boolean(myPseudo());
+
+/* Inscription depuis la 2.4 : le pseudo est obligatoire. Le compte en garde la
+   trace jusqu'au choix, même si l'app est fermée entre-temps. Un compte plus
+   ancien le choisit toujours à son premier échange. */
+export const requirePseudo = () => setMeta('pseudoDue', true, true);
+export const pseudoDue = () => getMeta('pseudoDue', false) === true && !isOpen();
 
 /* ——— Pseudo ——— */
 
@@ -133,12 +150,12 @@ export async function claimPseudo(pseudo) {
     cacheMeta('terms', TERMS);
   }
   const old = prof.data()?.pseudo;
-  await attempt(together([
+  await attempt(once(together([
     ...(old && old.toLowerCase() !== pseudo.toLowerCase() ? [{ type: 'delete', ref: username(old) }] : []),
     ...(taken.exists() ? [] : [{ type: 'set', ref: username(pseudo), data: { uid: me } }]),
     { type: 'set', ref: profile(me), data: { pseudo } },
-    { type: 'set', ref: appRef(), data: { social: { pseudo } }, merge: true }
-  ]), 'taken');
+    { type: 'set', ref: appRef(), data: { social: { pseudo }, pseudoDue: DELETE }, merge: true }
+  ]), there(profile(me), (d) => d.pseudo === pseudo)), 'taken');
   keepMine({ pseudo });
   renameInLinks();
 }
@@ -150,7 +167,7 @@ async function renameInLinks() {
     try {
       const other = (await getDocFromServer(profile(l.uid))).data()?.pseudo || l.pseudo;
       const names = { [me]: myPseudo(), [l.uid]: other };
-      await updateDoc(inApp('links', pairId(l.uid)), { pseudos: pairOf(l.uid).map((u) => names[u]) });
+      await updateDoc(linkRef(l.uid), { pseudos: pairOf(l.uid).map((u) => names[u]) });
     } catch { /* réessayé au prochain lancement */ }
   }
 }
@@ -158,7 +175,7 @@ async function renameInLinks() {
 /* ——— Contacts ——— */
 
 const pairOf = (other) => [currentUid(), other].sort();
-const pairId = (other) => pairOf(other).join('_');
+const linkRef = (other) => inApp('links', pairOf(other).join('_'));
 export const isBlocked = (account) => Boolean(mine().blocked?.[account]);
 export const linkWith = (account) => links.get(account) || null;
 
@@ -189,16 +206,21 @@ export const blocked = () => Object.entries(mine().blocked || {}).map(([account,
 export const setPerson = (account, personId) => saveMine({ contacts: { [account]: personId } });
 
 export function askContact({ uid: other, pseudo }) {
-  const names = { [currentUid()]: myPseudo(), [other]: pseudo };
-  return write(setDoc(inApp('links', pairId(other)), {
-    members: pairOf(other), by: currentUid(), state: 'pending', pseudos: pairOf(other).map((u) => names[u]), at: serverTimestamp()
-  }));
+  const me = currentUid();
+  const names = { [me]: myPseudo(), [other]: pseudo };
+  const ref = linkRef(other);
+  return write(once(setDoc(ref, {
+    members: pairOf(other), by: me, state: 'pending', pseudos: pairOf(other).map((u) => names[u]), at: serverTimestamp()
+  }), there(ref, (d) => d.by === me)));
 }
 
-export const acceptContact = (other) => write(updateDoc(inApp('links', pairId(other)), { state: 'accepted', at: serverTimestamp() }));
+export function acceptContact(other) {
+  const ref = linkRef(other);
+  return write(once(updateDoc(ref, { state: 'accepted', at: serverTimestamp() }), there(ref, (d) => d.state === 'accepted')));
+}
 
 /* Refuser, annuler sa demande ou retirer un contact : l'autre n'est pas prévenu. */
-export const dropContact = (other) => write(deleteDoc(inApp('links', pairId(other))));
+export const dropContact = (other) => remove(linkRef(other));
 
 /* Bloquer coupe le contact et masque les conversations ; la règle refuse toute
    nouvelle demande. */
@@ -208,7 +230,7 @@ export async function blockAccount(other) {
     { type: 'set', ref: doc(appRef(), 'blocks', other), data: { at: serverTimestamp() } },
     { type: 'set', ref: appRef(), data: { social: { blocked: { [other]: pseudo } } }, merge: true }
   ];
-  const cutLink = links.has(other) ? [{ type: 'delete', ref: inApp('links', pairId(other)) }] : [];
+  const cutLink = links.has(other) ? [{ type: 'delete', ref: linkRef(other) }] : [];
   await write(together([...ops, ...cutLink])).catch((err) => {
     if (err.kind !== 'refused' || !cutLink.length) throw err;
     return write(together(ops)); // l'autre venait de retirer le contact
@@ -317,34 +339,79 @@ const sameItem = (a, b) => findDuplicate(a, { pool: [b] }) !== null;
 
 export const sharesLoaded = () => loaded;
 export const getShare = (id) => { const s = shares.get(id); return s && !isBlocked(s.other) ? s : null; };
-/* Reçue, ni ajoutée ni écartée. */
+/* Reçue, ni ajoutée ni refusée. */
 export const isWaiting = (s) => !s.sent && s.kind === 'reco' && !s.added && !isDismissed(s);
-export const waiting = () => all().filter(isWaiting);
-/* Le reste de ce qui m'est arrivé : recos ajoutées, réponses, avis. */
-export const received = () => all().filter((s) => !isWaiting(s) && (s.sent ? s.thread.some((m) => !m.mine) : s.added || s.thread.length > 0));
-export const sentShares = () => all().filter((s) => s.sent);
+/* « Non merci » : elle reste là, et peut encore être ajoutée. */
+export const isRefused = (s) => !s.sent && s.kind === 'reco' && !s.added && isDismissed(s);
 export const canReply = (s) => contactOf(s.other).linked && s.thread.length < THREAD_MAX;
 /* L'autre me répond sur ce que je lui avais conseillé. */
 export const isMyAdvice = (s) => s.sent === (s.kind === 'reco');
 export const ownReco = (s) => findDuplicate(s.item);
 export const alreadySent = (reco, other) => all().some((s) => s.other === other && s.sent && s.kind === 'reco' && sameItem(s.item, reco));
 
-export const hasMore = () => ordered && shares.size >= shown;
-export function loadMore() { shown += PAGE; loaded = false; followShares(); }
-
 /* ——— Nouveautés ——— */
 
-export const isNew = (s) => !s.lastMine && s.lastAt > Math.max(mine().seenAt || 0, mine().seen?.[s.id] || 0);
-/* Pastille : ce qui attend une décision, et les réponses pas encore lues. */
-export const inboxCount = () => all().filter((s) => isWaiting(s) || isNew(s)).length;
+const seenUntil = (s) => Math.max(mine().seenAt || 0, mine().seen?.[s.id] || 0);
+export const isNew = (s) => !s.lastMine && s.lastAt > seenUntil(s);
+/* À voir : ce qui attend une décision, et les réponses pas encore lues. */
+const toSee = (s) => isWaiting(s) || isNew(s);
+export const inboxCount = () => all().filter(toSee).length;
 export const newsCount = () => inboxCount() + requests().length;
 
-/* Liste ouverte : tout est vu. Conversation ouverte : elle seulement. */
-export function markAllSeen() {
-  const last = Math.max(0, ...all().filter((s) => !s.lastMine).map((s) => s.lastAt));
-  if (last > (mine().seenAt || 0)) saveMine({ seenAt: last, seen: null });
+/* Conversation ouverte : tout ce qu'elle contient est vu. S'il ne reste rien de
+   nouveau ailleurs, une seule date suffit et le détail s'efface. */
+export function markSeen(other) {
+  const fresh = sharesWith(other).filter(isNew);
+  if (!fresh.length) return;
+  const theirs = all().filter((s) => !s.lastMine);
+  if (theirs.some((s) => s.other !== other && isNew(s))) saveMine({ seen: Object.fromEntries(fresh.map((s) => [s.id, s.lastAt])) });
+  else saveMine({ seenAt: Math.max(...theirs.map((s) => s.lastAt)), seen: null });
 }
-export function markSeen(s) { if (isNew(s)) saveMine({ seen: { [s.id]: s.lastAt } }); }
+
+/* ——— Une conversation par personne ———
+   Chaque envoi garde son document, avec les messages qui le suivent ; à
+   l'écran, tout ce qu'on a échangé avec quelqu'un se lit à la suite. */
+
+export const sharesWith = (other) => all().filter((s) => s.other === other);
+
+/* Les personnes avec qui j'échange, la plus récente d'abord. */
+export function talks() {
+  const byAccount = new Map();
+  for (const s of all()) byAccount.set(s.other, [...(byAccount.get(s.other) || []), s]);
+  return [...byAccount].map(([other, list]) => ({ other, last: list[0], news: list.filter(toSee).length }));
+}
+
+/* Le fil d'une personne, du plus ancien au plus récent : chaque reco ({ s }) et
+   chaque message ({ s, m, i }). Un message est daté par le téléphone de son
+   auteur, qui peut avancer ou retarder : il ne passe jamais avant ce qu'il suit,
+   et le dernier prend l'heure du serveur. */
+export function stream(other) {
+  return sharesWith(other).flatMap((s) => {
+    let at = s.at;
+    return [{ s, at }, ...s.thread.map((m, i) => {
+      at = i === s.thread.length - 1 ? Math.max(at, s.lastAt) : Math.max(at, Math.min(m.at, s.lastAt));
+      return { s, m, i, at };
+    })];
+  }).sort((a, b) => a.at - b.at);
+}
+
+/* Ce que je n'ai pas encore lu dans ce fil commence là. */
+export const firstUnread = (other) => stream(other).find(({ s, m, at }) => isNew(s) && !(m ? m.mine : s.sent) && at > seenUntil(s)) || null;
+
+/* Un message suit toujours une reco : par défaut, la dernière dont on a parlé. */
+export const talkingAbout = (other) => sharesWith(other).find(canReply) || null;
+
+export const hasMore = () => ordered && shares.size >= shown;
+/* Remonte jusqu'à trouver de l'ancien avec cette personne (ou, sans elle, une
+   personne de plus), ou jusqu'au tout début. */
+export function loadMore(other = '') {
+  if (!hasMore()) return;
+  older = { other, had: found(other) };
+  nextPage();
+}
+const found = (other) => (other ? sharesWith(other) : talks()).length;
+function nextPage() { shown += PAGE; followShares(); }
+export const isLoadingMore = () => older !== null;
 
 /* ——— Écrire ——— */
 
@@ -352,10 +419,11 @@ const message = ({ text = '', rating = 0 }) => ({ by: currentUid(), text: cut(te
 
 function newShare(reco, other, more) {
   const me = currentUid();
-  return setDoc(doc(inApp('shares')), {
+  const ref = doc(inApp('shares'));
+  return once(setDoc(ref, {
     kind: 'reco', members: [me, other], item: itemOf(reco), text: '', added: false, thread: [],
     at: serverTimestamp(), lastAt: serverTimestamp(), lastBy: me, ...more
-  });
+  }), there(ref));
 }
 
 /* Un envoi par contact. queued : le réseau manque, tout partira à son retour. */
@@ -365,9 +433,14 @@ export async function sendReco(reco, others, text) {
   return { queued: !res, refused: res ? others.filter((_, i) => res[i].status === 'rejected') : [] };
 }
 
-export const reply = (id, msg) => updateDoc(inApp('shares', id), {
-  thread: arrayUnion(message(msg)), lastAt: serverTimestamp(), lastBy: currentUid()
-}).catch((err) => { throw explain(err); });
+export function reply(id, msg) {
+  const ref = inApp('shares', id);
+  const m = message(msg);
+  return once(
+    updateDoc(ref, { thread: arrayUnion(m), lastAt: serverTimestamp(), lastBy: m.by }),
+    there(ref, (d) => d.thread.some((x) => x.by === m.by && x.text === m.text && x.at.isEqual(m.at)))
+  ).catch((err) => { throw explain(err); });
+}
 
 /* « Le dire à Marc » : ma note et mon avis, dans la conversation qui existe
    déjà sur cette fiche, sinon dans une nouvelle. */
@@ -380,7 +453,7 @@ export function tellBack(reco, other, msg) {
 export const dismiss = (id) => saveMine({ dismissed: [...new Set([...(mine().dismissed || []), id])].slice(-DISMISSED_MAX) });
 export const undismiss = (id) => saveMine({ dismissed: (mine().dismissed || []).filter((x) => x !== id) });
 
-export const deleteShare = (id) => write(deleteDoc(inApp('shares', id)));
+export const deleteShare = (id) => remove(inApp('shares', id));
 
 /* Ajoute la reco à ma liste, avec la personne et son mot, et la marque
    « ajoutée » : un seul lot. Déjà dans ma liste : la fiche est complétée. */
@@ -412,16 +485,17 @@ export async function addToList(s, personId) {
   return { reco, known: Boolean(own) };
 }
 
-/* Signalement, avec une copie lisible de la conversation. */
-export function reportShare(s, { reason, text = '' }) {
-  const who = (mineToo) => (mineToo ? myPseudo() : contactOf(s.other).pseudo || s.other);
-  const when = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
-  const copy = [
-    `${s.item.title} (${s.item.category})`,
-    s.text ? `[${when(s.at)}] ${who(s.sent)} : ${s.text}` : '',
-    ...s.thread.map((m) => `[${when(m.at)}] ${who(m.mine)} : ${m.rating ? `${m.rating}/5 ` : ''}${m.text}`)
-  ].filter(Boolean).join('\n').slice(0, 60000);
-  return write(addDoc(inApp('reports'), { by: currentUid(), about: s.other, share: s.id, reason, text: cut(text.trim()), copy, at: serverTimestamp() }));
+/* Signalement, avec une copie lisible de la conversation (la fin, si elle est
+   très longue). */
+export function report(other, { reason, text = '' }) {
+  const who = (mineToo) => (mineToo ? myPseudo() : contactOf(other).pseudo || other);
+  const copy = stream(other).map(({ s, m, at }) => {
+    const said = m ? `${m.rating ? `${m.rating}/5 ` : ''}${m.text} (${s.item.title})` : `${s.item.title} (${s.item.category}) ${s.text}`;
+    return `[${new Date(at).toISOString().slice(0, 16).replace('T', ' ')}] ${who(m ? m.mine : s.sent)} : ${said.trim()}`;
+  }).join('\n').slice(-60000);
+  return write(addDoc(inApp('reports'), {
+    by: currentUid(), about: other, share: sharesWith(other)[0]?.id || '', reason, text: cut(text.trim()), copy, at: serverTimestamp()
+  }));
 }
 
 /* ——— Écouteurs : ils ne démarrent qu'une fois le pseudo choisi ——— */
@@ -456,19 +530,24 @@ function followShares() {
   const mineOnly = [inApp('shares'), where('members', 'array-contains', currentUid())];
   follow('shares', ordered ? query(...mineOnly, orderBy('lastAt', 'desc'), limit(shown)) : query(...mineOnly), (snap) => {
     const before = shares;
-    const first = !loaded;
+    const live = !snap.metadata.fromCache;
+    let first = !loaded;
     shares = new Map(snap.docs.map((d) => [d.id, readShare(d)]));
     loaded = true;
-    if (first || !sameData([...before], [...shares])) emit('social');
-    if (!snap.metadata.fromCache) {
+    if (older && (live || !navigator.onLine)) { // hors ligne : ce que l'appareil a gardé
+      if (hasMore() && found(older.other) <= older.had) nextPage();
+      else { older = null; first = true; }
+    } else if (live) {
       // Arrivé depuis l'ouverture (ou pendant l'absence) et pas encore vu.
       const news = all().filter((s) => isNew(s) && s.lastAt > (before.get(s.id)?.lastAt || 0));
       if (news.length) emit('news', { type: 'shares', shares: news });
     }
+    if (first || !sameData([...before], [...shares])) emit('social');
   }, (err) => {
     // Index pas encore créé : même liste, triée ici.
     if (ordered && err.code === 'failed-precondition') { ordered = false; followShares(); return; }
     loaded = true;
+    older = null;
     quiet(err);
     emit('social');
   });

@@ -25,6 +25,8 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ——— Texte ——— */
 
+export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /* Minuscules, sans accents ni ligatures : « Café » et « cafe » se valent. */
 export function norm(s) {
   return String(s ?? '')

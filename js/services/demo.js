@@ -15,7 +15,7 @@ const ago = (days) => {
 
 const ITEMS = [
   // Lieux
-  { category: 'place', subcategory: 'restaurant', title: 'Le Bouchon des Filles', who: ['Paul'], days: 3, theirNote: 'Prendre la quenelle',
+  { category: 'place', subcategory: 'restaurant', title: 'Le Bouchon des Filles', who: ['Paul'], days: 3,
     details: { address: '20 rue Sergent Blandan', city: 'Lyon', lat: 45.7686, lng: 4.8290, source: 'manual' } },
   { category: 'place', subcategory: 'expo', title: 'Musée des Confluences', who: ['Marie'], days: 40, status: 'done', rating: 4,
     theirNote: 'L’expo permanente, puis le toit-terrasse', myReview: 'Superbe bâtiment, prévoir 3 h.',

@@ -21,13 +21,23 @@ export async function signIn(email, password) {
   await signInWithEmailAndPassword(auth, cleanEmail(email), password);
 }
 
+/* Compte créé à l'instant, ici : app.js demande alors le pseudo. */
+let created = false;
+export const justCreated = () => created;
+
 export async function signUp(email, password) {
   if (String(password || '').length < MIN_PASSWORD) {
     const err = new Error('weak');
     err.code = 'auth/weak-password';
     throw err;
   }
-  await createUserWithEmailAndPassword(auth, cleanEmail(email), password);
+  created = true; // avant la réponse : onAuthStateChanged peut passer le premier
+  try {
+    await createUserWithEmailAndPassword(auth, cleanEmail(email), password);
+  } catch (err) {
+    created = false;
+    throw err;
+  }
 }
 
 /* L'e-mail contient un lien de retour vers l'app (domaine autorisé dans Firebase). */

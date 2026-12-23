@@ -1,8 +1,12 @@
 /* Écran de connexion : se connecter, créer un compte, mot de passe oublié.
    E-mail et mot de passe uniquement ; les champs sont reconnus par le
    trousseau iCloud et le gestionnaire de mots de passe d'Android. Une fois
-   connecté, app.js prend le relais (onAuthStateChanged). */
+   connecté, app.js prend le relais (onAuthStateChanged) et, après une
+   inscription, demande le pseudo (askPseudo). */
 import { icon } from '../components/icons.js';
+import { pseudoForm, bindPseudo } from '../components/contacts.js';
+import { toast } from '../components/toast.js';
+import { socialMessage } from '../store/social.js';
 import { signIn, signUp, resetPassword, authMessage, MIN_PASSWORD } from '../services/account.js';
 import { legacySummary } from '../services/legacy.js';
 import { esc } from '../utils.js';
@@ -12,6 +16,8 @@ let mode = 'signin';
 let busy = false;
 
 const $l = (sel) => el.querySelector(sel);
+const submitLabel = () => (mode === 'signup' ? 'Continuer' : 'Se connecter');
+const MARK = `<div class="login-mark" aria-hidden="true">${icon('check', { size: 38, stroke: 3 })}</div>`;
 
 function say(text, tone = 'error') {
   const msg = $l('[data-r="msg"]');
@@ -27,7 +33,7 @@ function setMode(next) {
   const pw = $l('[name="password"]');
   pw.autocomplete = signup ? 'new-password' : 'current-password';
   $l('[data-r="pw-hint"]').hidden = !signup;
-  $l('[data-r="submit"]').textContent = signup ? 'Créer mon compte' : 'Se connecter';
+  $l('[data-r="submit"]').textContent = submitLabel();
   $l('[data-act="forgot"]').hidden = signup;
   say('');
 }
@@ -37,7 +43,7 @@ function setBusy(on, label) {
   const btn = $l('[data-r="submit"]');
   btn.disabled = on;
   if (on) btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(label)}`;
-  else btn.textContent = mode === 'signup' ? 'Créer mon compte' : 'Se connecter';
+  else btn.textContent = submitLabel();
 }
 
 async function submit() {
@@ -92,7 +98,7 @@ function build() {
   el.setAttribute('aria-label', 'Connexion');
   el.innerHTML = `
     <div class="login-wrap">
-      <div class="login-mark" aria-hidden="true">${icon('check', { size: 38, stroke: 3 })}</div>
+      ${MARK}
       <h1 class="login-title">À tester</h1>
       <p class="login-sub">Les recommandations qu’on te fait, sur tous tes appareils.</p>
       <p class="login-note" data-r="legacy" hidden></p>
@@ -105,7 +111,7 @@ function build() {
         <label class="field">
           <span class="field-label">Adresse e-mail</span>
           <input class="input" type="email" name="email" autocomplete="username" inputmode="email"
-            autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="prenom@exemple.fr">
+            autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
         </label>
         <label class="field">
           <span class="field-label">Mot de passe</span>
@@ -165,4 +171,43 @@ export function hideLogin() {
   if (!el) return;
   el.remove();
   el = null;
+}
+
+/* Fin de l'inscription : on n'entre dans l'app qu'avec un pseudo. leave : se
+   déconnecter à la place. */
+export function askPseudo(leave) {
+  return new Promise((resolve) => {
+    const step = document.createElement('section');
+    step.className = 'login';
+    step.setAttribute('aria-label', 'Pseudo');
+    step.innerHTML = `
+      <div class="login-wrap">
+        ${MARK}
+        <h1 class="login-title">Choisis ton pseudo</h1>
+        <div class="login-form">
+          ${pseudoForm()}
+          <button type="button" class="btn btn-primary block" data-ok>Terminer</button>
+          <button type="button" class="text-btn login-forgot" data-act="leave">Se déconnecter</button>
+        </div>
+      </div>`;
+    const end = () => {
+      document.documentElement.classList.remove('signed-out');
+      step.remove();
+      resolve();
+    };
+    bindPseudo(step, step.querySelector('[data-ok]'), {
+      done: end,
+      // Serveur fermé aux échanges ou débordé : l'app s'ouvre, le pseudo sera
+      // redemandé au prochain lancement.
+      failed: (err) => {
+        if (!['closed', 'busy'].includes(err.kind)) return false;
+        end();
+        toast(socialMessage(err), { icon: 'triangle-alert' });
+        return true;
+      }
+    });
+    step.querySelector('[data-act="leave"]').addEventListener('click', leave);
+    document.documentElement.classList.add('signed-out');
+    document.body.appendChild(step);
+  });
 }

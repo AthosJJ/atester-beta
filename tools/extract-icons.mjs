@@ -26,7 +26,7 @@ const NAMES = [
   // Compte et synchronisation
   'log-out', 'mail', 'cloud-upload',
   // Contacts et envois
-  'inbox', 'send', 'at-sign', 'user-minus', 'ban', 'flag',
+  'inbox', 'send', 'at-sign', 'user-minus', 'ban', 'flag', 'reply', 'arrow-up',
   // Sous-catégories par défaut
   'utensils', 'wine', 'coffee', 'croissant', 'landmark', 'trees', 'shopping-bag', 'bed',
   'film', 'tv', 'video', 'scroll-text', 'flask-conical', 'briefcase', 'laugh', 'trophy', 'sprout', 'mic',

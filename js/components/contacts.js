@@ -10,26 +10,26 @@ import {
 } from '../store/social.js';
 import { allPersons, createPerson, findByName, searchPersons, recentPersons } from '../store/persons.js';
 import { currentUid } from '../store/cloud.js';
-import { esc, norm, copyText, haptic } from '../utils.js';
+import { esc, capital, norm, copyText, haptic } from '../utils.js';
 
 const at = (pseudo) => '@' + pseudo;
 
 /* Champ « @pseudo » : pas de majuscule ni de correction automatiques. */
-const pseudoField = (value = '', placeholder = 'pseudo') => `
+const pseudoField = (value = '') => `
   <label class="field">
     <span class="at-wrap"><span class="lead" aria-hidden="true">@</span>
-      <input class="input" type="text" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="24" aria-label="Pseudo"
+      <input class="input" type="text" value="${esc(value)}" placeholder="pseudo" maxlength="24" aria-label="Pseudo"
         autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></span>
     <p class="need-msg" role="alert" hidden></p>
   </label>`;
 
-/* Message sous le champ ; vide : il disparaît. */
-function say(sheet, text) {
-  const msg = sheet.body.querySelector('.need-msg');
+/* Message sous le champ de root ; vide : il disparaît. */
+function say(root, text) {
+  const msg = root.querySelector('.need-msg');
   msg.textContent = text;
   msg.hidden = !text;
   if (!text) return;
-  const input = sheet.body.querySelector('.input');
+  const input = root.querySelector('.input');
   input.classList.remove('shake');
   void input.offsetWidth;
   input.classList.add('shake');
@@ -44,54 +44,68 @@ async function working(btn, task) {
 
 /* Pseudo lu dans le champ. Accents et espaces sont retirés dans le champ même,
    pour que la personne voie ce qui sera enregistré. */
-function readPseudo(sheet) {
-  const input = sheet.body.querySelector('.input');
+function readPseudo(root) {
+  const input = root.querySelector('.input');
   const typed = input.value.trim().replace(/^@+/, '');
   const pseudo = cleanPseudo(typed);
-  if (!pseudo) { say(sheet, 'Écris un pseudo.'); return null; }
-  if (pseudo !== typed) { input.value = pseudo; say(sheet, 'Sans accent ni espace : comme ça ?'); return null; }
+  if (!pseudo) { say(root, 'Écris un pseudo.'); return null; }
+  if (pseudo !== typed) { input.value = pseudo; say(root, 'Sans accent ni espace : comme ça ?'); return null; }
   const error = pseudoError(pseudo);
-  if (error) { say(sheet, error); return null; }
-  say(sheet, '');
+  if (error) { say(root, error); return null; }
+  say(root, '');
   return pseudo;
 }
 
-/* Premier choix (avec l'âge) ou changement de pseudo. Se résout à vrai si le
-   pseudo est enregistré. */
+/* Pseudo et, au premier choix, âge : dans un panneau, ou en plein écran juste
+   après l'inscription (views/login.js). */
+export const pseudoForm = () => pseudoField(myPseudo())
+  + (isOpen() ? '' : '<div class="switch-row"><span>J’ai 15 ans ou plus</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="J’ai 15 ans ou plus"></button></div>');
+
+/* done : le pseudo est enregistré. failed : une erreur à traiter autrement que
+   par un message sous le champ (il rend alors vrai). */
+export function bindPseudo(root, ok, { done, failed = () => false }) {
+  const age = root.querySelector('.switch');
+  const row = root.querySelector('.switch-row');
+  row?.addEventListener('click', () => { age.setAttribute('aria-checked', String(age.getAttribute('aria-checked') !== 'true')); haptic(); });
+  const submit = () => working(ok, async () => {
+    const pseudo = readPseudo(root);
+    if (!pseudo) return;
+    if (age && age.getAttribute('aria-checked') !== 'true') {
+      row.classList.remove('need');
+      void row.offsetWidth;
+      row.classList.add('need');
+      return;
+    }
+    try {
+      if (pseudo !== myPseudo()) await claimPseudo(pseudo);
+    } catch (err) {
+      if (!failed(err)) say(root, socialMessage(err) + '.');
+      return;
+    }
+    done(pseudo);
+  });
+  ok.addEventListener('click', submit);
+  root.querySelector('.input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+}
+
+/* Premier choix, ou changement de pseudo. Se résout à vrai s'il est enregistré. */
 export function choosePseudo() {
-  const first = !isOpen();
+  const before = myPseudo();
   return new Promise((resolve) => {
-    let done = false;
+    let chosen = false;
     const s = openSheet({
-      title: first ? 'Choisis ton pseudo' : 'Changer de pseudo',
-      body: pseudoField(myPseudo(), 'ton.pseudo')
-        + (first ? '<div class="switch-row"><span>J’ai 15 ans ou plus</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="J’ai 15 ans ou plus"></button></div>' : ''),
-      foot: `<button type="button" class="btn btn-primary" data-ok>${icon('check', { size: 20, stroke: 2.6 })}${first ? 'Activer' : 'Enregistrer'}</button>`,
-      onClose: () => resolve(done)
+      title: before ? 'Changer de pseudo' : 'Choisis ton pseudo',
+      body: pseudoForm(),
+      foot: `<button type="button" class="btn btn-primary" data-ok>${icon('check', { size: 20, stroke: 2.6 })}${before ? 'Enregistrer' : 'Activer'}</button>`,
+      onClose: () => resolve(chosen)
     });
-    const age = s.body.querySelector('.switch');
-    const row = s.body.querySelector('.switch-row');
-    row?.addEventListener('click', () => { age.setAttribute('aria-checked', String(age.getAttribute('aria-checked') !== 'true')); haptic(); });
-    const ok = s.foot.querySelector('[data-ok]');
-    const submit = () => working(ok, async () => {
-      const pseudo = readPseudo(s);
-      if (!pseudo) return;
-      if (age && age.getAttribute('aria-checked') !== 'true') {
-        row.classList.remove('need');
-        void row.offsetWidth;
-        row.classList.add('need');
-        return;
-      }
-      if (pseudo === myPseudo()) { s.close('ok'); return; }
-      try {
-        await claimPseudo(pseudo);
-        done = true;
+    bindPseudo(s.body, s.foot.querySelector('[data-ok]'), {
+      done: (pseudo) => {
+        chosen = pseudo !== before;
         s.close('ok');
-        toast(`Ton pseudo : ${at(pseudo)}`, { icon: 'at-sign' });
-      } catch (err) { say(s, socialMessage(err) + '.'); }
+        if (chosen) toast(`Ton pseudo : ${at(pseudo)}`, { icon: 'at-sign' });
+      }
     });
-    ok.addEventListener('click', submit);
-    s.body.querySelector('.input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   });
 }
 
@@ -126,15 +140,15 @@ export async function openAddContact({ pseudo = '', personId = null } = {}) {
   });
   const ok = s.foot.querySelector('[data-ok]');
   const submit = () => working(ok, async () => {
-    const wanted = readPseudo(s);
+    const wanted = readPseudo(s.body);
     if (!wanted) return;
     try {
       const account = await findAccount(wanted);
-      if (!account) { say(s, 'Aucun compte avec ce pseudo.'); return; }
-      if (account.uid === currentUid()) { say(s, 'C’est ton pseudo.'); return; }
+      if (!account) { say(s.body, 'Aucun compte avec ce pseudo.'); return; }
+      if (account.uid === currentUid()) { say(s.body, 'C’est ton pseudo.'); return; }
       const link = linkWith(account.uid);
-      if (link?.state === 'accepted') { say(s, 'Déjà dans tes contacts.'); return; }
-      if (link?.mine) { say(s, 'Demande déjà envoyée.'); return; }
+      if (link?.state === 'accepted') { say(s.body, 'Déjà dans tes contacts.'); return; }
+      if (link?.mine) { say(s.body, 'Demande déjà envoyée.'); return; }
       if (isBlocked(account.uid)) {
         if (!(await confirmSheet({ title: `Débloquer ${at(account.pseudo)} ?`, confirm: 'Débloquer', icon: 'user-plus' }))) return;
         await unblockAccount(account.uid);
@@ -147,7 +161,7 @@ export async function openAddContact({ pseudo = '', personId = null } = {}) {
       const name = contactOf(account.uid).person?.name || at(account.pseudo);
       toast(link ? `${name} est dans tes contacts` : `Demande envoyée à ${name}`, { icon: 'check', tone: 'ok' });
     } catch (err) {
-      say(s, err.kind === 'refused' ? 'Demande impossible.' : socialMessage(err) + '.');
+      say(s.body, err.kind === 'refused' ? 'Demande impossible.' : socialMessage(err) + '.');
     }
   });
   ok.addEventListener('click', submit);
@@ -164,7 +178,7 @@ export function askWho(account, known = '') {
   // « zoe » propose Zoé ; « marcdupont » propose Marc.
   const opens = (p) => { const n = norm(p.name).split(' ')[0]; return n.length > 2 && norm(word).startsWith(n); };
   const like = [...searchPersons(word), ...allPersons().filter(opens)].filter(free);
-  const guess = like[0]?.name || word.charAt(0).toUpperCase() + word.slice(1);
+  const guess = like[0]?.name || capital(word);
   return new Promise((resolve) => {
     let result = null;
     const s = openSheet({
@@ -197,7 +211,7 @@ export function askWho(account, known = '') {
       const name = input.value.trim();
       if (!name) return;
       const p = await createPerson(name); // la personne qui porte déjà ce nom, sinon une nouvelle
-      if (!free(p)) { say(s, p.isMe ? 'Moi, c’est toi.' : `${p.name} est déjà un autre contact.`); return; }
+      if (!free(p)) { say(s.body, p.isMe ? 'Moi, c’est toi.' : `${p.name} est déjà un autre contact.`); return; }
       result = p.id;
       setPerson(account, p.id);
       s.close('ok');

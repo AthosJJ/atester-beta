@@ -5,12 +5,12 @@ import { startSync, pendingWipe, lastSyncError } from './store/cloud.js';
 import { allRecos, getReco } from './store/recommendations.js';
 import { me, ensureMe } from './store/persons.js';
 import { getPref } from './store/settings.js';
-import { contactOf, newsCount, isWaiting, isMyAdvice, cleanPseudo } from './store/social.js';
-import { watchAuth, logout } from './services/account.js';
+import { contactOf, newsCount, isWaiting, isMyAdvice, cleanPseudo, requirePseudo, pseudoDue } from './store/social.js';
+import { watchAuth, logout, justCreated } from './services/account.js';
 import { tmdbKey } from './services/keys.js';
 import { freshenFilms } from './services/freshen.js';
 import { legacySummary } from './services/legacy.js';
-import { showLogin, hideLogin } from './views/login.js';
+import { showLogin, hideLogin, askPseudo } from './views/login.js';
 import {
   CONTENT_TABS, hasFilterParams, fromParams, replaceFilters, toQuery, resetFilters, catsShown
 } from './store/filters.js';
@@ -37,7 +37,7 @@ import personsView from './views/persons.js';
 import personDetailView from './views/person-detail.js';
 import recoDetailView from './views/reco-detail.js';
 import settingsView from './views/settings.js';
-import exchangesView, { toldText } from './views/exchanges.js';
+import exchangesView, { toldText, talkUrl } from './views/exchanges.js';
 import conversationView from './views/conversation.js';
 import { CATS_OF, TAB_OF } from './config.js';
 import { $, esc, plural, lsGet, lsSet, isStandalone, IS_IOS } from './utils.js';
@@ -186,15 +186,16 @@ function showNews({ type, contact, shares = [] }) {
   const name = contact && contactOf(contact).name;
   if (type === 'request') toast(`${name} veut t’ajouter`, { icon: 'user-plus', action: { label: 'Voir', run: () => go('#/personnes') } });
   if (type === 'accepted') toast(`${name} t’a ajouté`, { icon: 'check', tone: 'ok' });
-  const fresh = shares.filter((s) => current?.name !== 'echanges' && !(current?.name === 'echange' && current.route.id === s.id));
+  const fresh = shares.filter((s) => current?.name !== 'echanges' && !(current?.name === 'echange' && current.route.id === s.other));
   if (!fresh.length) return;
   const s = fresh[0];
   const who = contactOf(s.other).name;
+  const alone = fresh.every((x) => x.other === s.other);
   const last = s.thread[s.thread.length - 1];
-  const text = fresh.length > 1 ? `${fresh.length} nouveautés`
+  const text = fresh.length > 1 ? `${alone ? `${who} : ` : ''}${fresh.length} nouveautés`
     : isWaiting(s) ? `${who} t’envoie « ${s.item.title} »`
       : last?.rating && isMyAdvice(s) ? `${who} ${toldText(s.item)}, ${plural(last.rating, ['étoile', 'étoiles'])}` : `${who} t’a répondu`;
-  toast(text, { icon: 'inbox', tag: 'news', action: { label: 'Voir', run: () => go(fresh.length > 1 ? '#/echanges' : `#/echange/${encodeURIComponent(s.id)}`) } });
+  toast(text, { icon: 'inbox', tag: 'news', action: { label: 'Voir', run: () => go(alone ? talkUrl(s.other) : '#/echanges') } });
 }
 
 /* ════════ Service worker et mises à jour ════════ */
@@ -449,7 +450,12 @@ async function offerLegacyImport() {
    ensuite), puis les vues se montent. */
 async function startApp(user) {
   await startSync(user.uid);
+  if (justCreated()) requirePseudo();
   if (!me()) await ensureMe();
+  if (pseudoDue() && navigator.onLine) {
+    hideSplash();
+    await askPseudo(endSession);
+  }
 
   for (const [name, view] of Object.entries(VIEWS)) {
     view.el = document.getElementById('view-' + name);

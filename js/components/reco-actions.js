@@ -46,7 +46,7 @@ export function openDoneSheet(id, { onDone = null } = {}) {
       </div>
       <label class="field">
         <span class="field-label">Mon avis <span class="opt">facultatif</span></span>
-        <textarea class="textarea" rows="3" placeholder="Ce que tu en as pensé…">${esc(reco.myReview)}</textarea>
+        <textarea class="textarea" rows="3">${esc(reco.myReview)}</textarea>
       </label>
       ${advisers.map((c) => `<div class="switch-row"><span class="ellipsis">Le dire à ${esc(c.name)}</span>
         <button type="button" class="switch" role="switch" aria-checked="${tell}" data-tell="${esc(c.uid)}" aria-label="Le dire à ${esc(c.name)}"></button></div>`).join('')}`,

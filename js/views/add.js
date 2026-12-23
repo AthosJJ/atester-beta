@@ -147,7 +147,7 @@ function build({ restored = false, research = false, focus = null } = {}) {
       <div class="more-panel" data-r="more" hidden>
         <label class="field">
           <span class="field-label">Ce qu’on m’en a dit</span>
-          <textarea class="textarea" data-f="theirNote" rows="2" placeholder="« Prends la quenelle », « à partir de la saison 2 »…"></textarea>
+          <textarea class="textarea" data-f="theirNote" rows="2"></textarea>
         </label>
         <div class="field">
           <span class="field-label">Date de la recommandation</span>
@@ -158,8 +158,8 @@ function build({ restored = false, research = false, focus = null } = {}) {
           <input class="input" type="date" data-f="recommendedAt" aria-label="Date de la recommandation">
         </div>
         <label class="field">
-          <span class="field-label">Lien <span class="opt">site, Instagram, page…</span></span>
-          <input class="input" type="url" data-f="link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://">
+          <span class="field-label">Lien</span>
+          <input class="input" type="url" data-f="link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
         </label>
         <div data-r="cat-more"></div>
       </div>
@@ -269,9 +269,9 @@ function renderCatMore() {
     el.innerHTML = `
       <div class="field-row">
         <label class="field"><span class="field-label">Adresse</span>
-          <input class="input" data-d="address" type="text" autocomplete="off" placeholder="20 rue…"></label>
+          <input class="input" data-d="address" type="text" autocomplete="off"></label>
         <label class="field" style="flex:.8"><span class="field-label">Ville</span>
-          <input class="input" data-d="city" type="text" autocomplete="off" autocapitalize="words" placeholder="Lyon"></label>
+          <input class="input" data-d="city" type="text" autocomplete="off" autocapitalize="words"></label>
       </div>
       ${f.mode === 'edit' ? `
       <div class="field" data-r="minimap-wrap">
@@ -285,9 +285,9 @@ function renderCatMore() {
     el.innerHTML = `
       <div class="field-row">
         <label class="field"><span class="field-label">Auteur</span>
-          <input class="input" data-d="author" type="text" autocomplete="off" autocapitalize="words" placeholder="Prénom et nom"></label>
+          <input class="input" data-d="author" type="text" autocomplete="off" autocapitalize="words"></label>
         <label class="field" style="flex:.45"><span class="field-label">Année</span>
-          <input class="input" data-d="year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="2024"></label>
+          <input class="input" data-d="year" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
       </div>`;
     el.querySelector('[data-d="author"]').value = f.details.author || '';
     el.querySelector('[data-d="year"]').value = f.details.year || '';
@@ -297,18 +297,18 @@ function renderCatMore() {
         <span class="field-label">Épisode précis <span class="opt">facultatif</span></span>
         <div class="quoi-wrap">
           <span class="lead">${icon('mic', { size: 20 })}</span>
-          <input class="input" data-d="episodeTitle" type="text" autocomplete="off" placeholder="Titre ou sujet de l’épisode">
+          <input class="input" data-d="episodeTitle" type="text" autocomplete="off">
         </div>
         <div class="suggest" data-r="esugg" hidden></div>
       </div>
-      <label class="field"><span class="field-label">Par</span>
-        <input class="input" data-d="author" type="text" autocomplete="off" placeholder="Auteur ou radio"></label>`;
+      <label class="field"><span class="field-label">Auteur ou radio</span>
+        <input class="input" data-d="author" type="text" autocomplete="off"></label>`;
     el.querySelector('[data-d="episodeTitle"]').value = f.details.episodeTitle || '';
     el.querySelector('[data-d="author"]').value = f.details.author || '';
   } else {
     el.innerHTML = `
       <label class="field"><span class="field-label">Année</span>
-        <input class="input" data-d="year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="2024"></label>`;
+        <input class="input" data-d="year" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>`;
     el.querySelector('[data-d="year"]').value = f.details.year || '';
   }
 }

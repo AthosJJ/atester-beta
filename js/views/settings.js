@@ -198,7 +198,7 @@ function openSubEditor(cat, key) {
     body: `
       <div class="preview-sub" data-r="prev"></div>
       <label class="field"><span class="field-label">Nom</span>
-        <input class="input" data-r="label" type="text" maxlength="30" autocomplete="off" autocapitalize="sentences" placeholder="Ex. Glacier, Brocante…" value="${esc(st.label)}">
+        <input class="input" data-r="label" type="text" maxlength="30" autocomplete="off" autocapitalize="sentences" value="${esc(st.label)}">
         <p class="need-msg" hidden>Donne-lui un nom.</p></label>
       <div class="field"><span class="field-label">Couleur</span>
         <div class="swatches">${SUBCAT_COLORS.map((c) => `<button type="button" class="swatch" data-color="${c}" style="--c:${c};--ci:${inkOn(c)}" aria-label="Couleur ${c}" aria-pressed="false"></button>`).join('')}</div></div>

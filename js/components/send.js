@@ -1,4 +1,4 @@
-/* Échanges autour d'une fiche : « Envoyer à… », ajouter ou écarter une reco
+/* Échanges autour d'une fiche : « Envoyer à… », ajouter ou refuser une reco
    reçue, et la vignette de la fiche commune à ces écrans. */
 import { icon } from './icons.js';
 import { personChip } from './person-avatar.js';
@@ -100,5 +100,5 @@ export async function addShare(id) {
 
 export function declineShare(id) {
   dismiss(id);
-  toast('Reco écartée', { icon: 'x', action: { label: 'Annuler', run: () => undismiss(id) } });
+  toast('Reco refusée', { icon: 'x', action: { label: 'Annuler', run: () => undismiss(id) } });
 }

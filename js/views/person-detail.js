@@ -1,7 +1,6 @@
-/* Fiche d'une personne : statistiques, boutons ronds (ses lieux sur la carte,
-   ajouter une recommandation de…, photo et couleur, plus), filtre de statut
-   commun et sections repliables. Menu : renommer, contact, fusionner, bloquer,
-   supprimer. */
+/* Fiche d'une personne : photo, statistiques, + pour ajouter une de ses
+   recommandations, filtre de statut commun et sections repliables. Menu :
+   échanges, renommer, contact, fusionner, bloquer, supprimer. */
 import { icon } from '../components/icons.js';
 import { avatar, personChip } from '../components/person-avatar.js';
 import { recoRow } from '../components/reco-card.js';
@@ -15,13 +14,14 @@ import {
   getPerson, allPersons, personStats, renamePerson, setPersonColor, setPersonPhoto, mergePersons,
   soleRecos, deletePerson, restorePerson, searchPersons
 } from '../store/persons.js';
-import { contactFor, askedFor } from '../store/social.js';
+import { contactFor, askedFor, sharesWith, hasMore } from '../store/social.js';
 import { on } from '../store/events.js';
 import { recosByPerson } from '../store/recommendations.js';
 import { sortRecos } from '../store/filters.js';
 import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
 import { esc, inkOn, relDate, fmtNumber, lsGet, lsSet, plural, haptic } from '../utils.js';
-import { back, replaceRoute } from '../router.js';
+import { back, go, replaceRoute } from '../router.js';
+import { talkUrl } from './exchanges.js';
 import { lastPosition } from '../services/geo.js';
 
 let section, navbar, wrap;
@@ -82,12 +82,7 @@ function render() {
       <div class="stat"><b>${s.done}</b><span>testée${s.done > 1 ? 's' : ''}</span></div>
       <div class="stat"><b>${s.avg != null ? fmtNumber(s.avg) : '–'}</b><span>note moyenne</span></div>
     </div>
-    <div class="round-actions">
-      <a class="ract" href="#/lieux?vue=carte&p=${encodeURIComponent(p.id)}" ${s.byCat.place ? '' : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>
-        <span class="rbtn">${icon('map-pin', { size: 22 })}</span>Ses lieux</a>
-      <button type="button" class="ract primary" data-act="add" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
-      <button type="button" class="ract" data-act="more"><span class="rbtn">${icon('ellipsis', { size: 22 })}</span>Plus</button>
-    </div>
+    <button type="button" class="ract" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
     ${all.length ? `
     <div class="seg" role="group" aria-label="Statut" style="--n:3;--i:${segIdx};margin-top:14px">
       <span class="seg-thumb" aria-hidden="true"></span>
@@ -223,6 +218,7 @@ async function more(p) {
   const contact = contactFor(p.id);
   const asked = askedFor(p.id);
   const actions = [{ label: 'Renommer', value: 'rename', icon: 'pencil' }];
+  if (contact && (sharesWith(contact.uid).length || hasMore())) actions.unshift({ label: 'Nos échanges', value: 'talk', icon: 'inbox', primary: true });
   if (!p.isMe) {
     if (contact) actions.push({ label: 'Retirer des contacts', value: 'uncontact', icon: 'user-minus' });
     else if (asked) actions.push({ label: 'Annuler la demande', value: 'cancel', icon: 'user-minus' });
@@ -232,6 +228,7 @@ async function more(p) {
     actions.push({ label: 'Supprimer', value: 'delete', icon: 'trash-2', danger: true });
   }
   const v = await actionSheet({ title: p.name, actions });
+  if (v === 'talk') go(talkUrl(contact.uid));
   if (v === 'rename') rename(p);
   if (v === 'contact') openAddContact({ personId: p.id });
   if (v === 'cancel') cancelRequest(asked.uid);
@@ -268,7 +265,7 @@ export default {
         case 'back': back('#/personnes'); break;
         case 'more': if (p) more(p); break;
         case 'avatar': if (p) openAvatar(p); break;
-        case 'add': if (p) hooks.add?.({ personId: p.id }); break;
+        case 'add-theirs': if (p) hooks.add?.({ personId: p.id }); break;
         case 'fold': {
           const cat = b.dataset.cat;
           lsSet('fold:' + cat, !folded(cat) || null);
