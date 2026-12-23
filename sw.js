@@ -7,7 +7,7 @@
    le réseau.
    Publier une version = incrémenter CACHE_VERSION (et APP_VERSION dans js/config.js).
    Vérifier la liste : node tools/check-sw.mjs */
-const CACHE_VERSION = '2.4.0';
+const CACHE_VERSION = '2.5.0';
 // La bêta partage le domaine de la version publiée : chacune ses caches (js/config.js).
 const PREFIX = /^\/atester-beta\//i.test(self.location.pathname) ? 'atester-beta-' : 'a-tester-';
 const SHELL_CACHE = `${PREFIX}v${CACHE_VERSION}`;
@@ -66,7 +66,6 @@ const SHELL = [
   './js/views/conversation.js',
   './js/views/empty.js',
   './js/views/exchanges.js',
-  './js/views/hints.js',
   './js/views/login.js',
   './js/views/person-detail.js',
   './js/views/persons.js',
@@ -89,6 +88,7 @@ const SHELL = [
   './js/components/send.js',
   './js/components/swipe.js',
   './js/components/tabbar.js',
+  './js/components/text-tabs.js',
   './js/components/toast.js',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css',

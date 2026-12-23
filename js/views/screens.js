@@ -1,6 +1,6 @@
 /* Onglet Films & séries : grille d'affiches sur 3 colonnes (ratio 2:3),
    contrôle À voir / Vu / Tout. Appui long sur une affiche : actions rapides. */
-import { createHeader, listMeta, statusSegment } from './content-tab.js';
+import { createHeader, statusSegment } from './content-tab.js';
 import { emptyState, filteredEmpty } from './empty.js';
 import { posterTile } from '../components/reco-card.js';
 import { bindLongPress } from '../components/swipe.js';
@@ -18,9 +18,8 @@ function render() {
   header.sync();
   if (!recosOf('screen').length) { body.innerHTML = emptyState('screen'); return; }
   const items = results(TAB, getFilters(TAB));
-  if (!items.length) { body.innerHTML = listMeta(TAB, items) + filteredEmpty(); return; }
-  body.innerHTML = listMeta(TAB, items)
-    + `<div class="poster-grid">${items.map((r, i) => posterTile(r, { i, newId })).join('')}</div>`;
+  if (!items.length) { body.innerHTML = filteredEmpty(); return; }
+  body.innerHTML = `<div class="poster-grid">${items.map((r, i) => posterTile(r, { i, newId })).join('')}</div>`;
   newId = null;
 }
 

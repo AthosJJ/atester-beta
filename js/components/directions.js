@@ -1,5 +1,5 @@
 /* Itinéraire : choix entre Plans, Google Maps et Waze, ou lien direct vers
-   l'app choisie dans Réglages › Carte et itinéraire. */
+   l'app choisie dans Réglages › Itinéraire. */
 import { actionSheet } from './bottom-sheet.js';
 import { icon } from './icons.js';
 import { directionsUrl } from '../services/map.js';

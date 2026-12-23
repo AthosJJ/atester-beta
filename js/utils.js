@@ -102,7 +102,7 @@ export function parseDate(iso) {
   return isNaN(d) ? null : d;
 }
 
-export function daysAgo(iso) {
+function daysAgo(iso) {
   const d = parseDate(iso);
   if (!d) return null;
   const t = new Date();
@@ -111,7 +111,7 @@ export function daysAgo(iso) {
   return Math.round((b - a) / 86400000);
 }
 
-export function shortDate(iso) {
+function shortDate(iso) {
   const d = parseDate(iso);
   if (!d) return '';
   const sameYear = d.getFullYear() === new Date().getFullYear();

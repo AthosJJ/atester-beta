@@ -1,12 +1,12 @@
 /* Cartes de recommandation : ligne de liste (lieux, livres, podcasts, fiche personne)
    et tuile d'affiche (grille des films et séries). */
 import { icon } from './icons.js';
-import { avatarStack, namesText, initialsText } from './person-avatar.js';
-import { ratingPill } from './rating.js';
+import { namesText } from './person-avatar.js';
+import { score } from './rating.js';
 import { subcat } from '../store/settings.js';
 import { personsOf } from '../store/persons.js';
 import { STATUS } from '../config.js';
-import { esc, inkOn, relDate, fmtDistance, distanceKm, initials } from '../utils.js';
+import { esc, inkOn, fmtDistance, distanceKm, initials } from '../utils.js';
 import { posterUrl } from '../services/tmdb.js';
 
 /* Affiche ou couverture au format 2:3 ; les podcasts ont une pochette carrée. */
@@ -75,39 +75,42 @@ export function subline(reco) {
 export function leftAction(reco) {
   const S = STATUS[reco.category];
   return reco.status === 'todo'
-    ? { label: S.done, icon: 'check', color: 'var(--ok)' }
-    : { label: S.todo, icon: 'rotate-ccw', color: 'var(--info)' };
+    ? { label: S.done, icon: 'check', color: 'var(--ok-fill)', ink: 'var(--on-ok)' }
+    : { label: S.todo, icon: 'rotate-ccw', color: 'var(--info)', ink: 'var(--on-color)' };
 }
 
-export function recoRow(reco, { i = 0, position = null, newId = null, swipe = true } = {}) {
+/* Ce qui situe la fiche en un mot : la ville, l'année, l'auteur ou l'épisode. */
+function where(reco) {
+  const d = reco.details || {};
+  return { place: d.city, screen: d.year, book: d.author, podcast: d.episodeTitle || d.author }[reco.category]
+    || subcat(reco.category, reco.subcategory).label;
+}
+
+/* who : dire qui l'a conseillée (inutile sur la fiche de cette personne). */
+export function recoRow(reco, { i = 0, position = null, newId = null, who = true } = {}) {
   const sub = subcat(reco.category, reco.subcategory);
-  const persons = personsOf(reco);
   const d = reco.details || {};
   const noPos = reco.category === 'place' && d.lat == null;
-  const dist = reco.category === 'place' && position && d.lat != null ? fmtDistance(distanceKm(position, d)) : '';
+  const dist = reco.category === 'place' && position && !noPos ? fmtDistance(distanceKm(position, d)) : '';
   const left = leftAction(reco);
-  const label = `${reco.title}, ${sub.label}, ${STATUS[reco.category][reco.status]}`;
-  const row = `
-    <button type="button" class="row is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" aria-label="${esc(label)}">
-      ${thumb(reco)}
-      <span class="row-main">
-        <span class="row-title">${reco.favorite ? icon('star', { size: 15, cls: 'fav' }) : ''}<span>${esc(reco.title)}</span></span>
-        <span class="row-sub">${esc(subline(reco))}</span>
-        ${persons.length ? `<span class="row-people">${avatarStack(persons, { size: 22 })}<span class="names">${esc(namesText(persons))} · ${esc(relDate(reco.recommendedAt))}</span></span>` : ''}
-      </span>
-      <span class="row-end">
-        ${statusBadge(reco)}
-        ${noPos ? `<span class="tag-warn">${icon('map-pin', { size: 12, stroke: 2.4 })}Position à ajouter</span>` : ''}
-        ${dist ? `<span class="dist">${dist}</span>` : ''}
-        ${reco.status === 'done' && reco.rating ? ratingPill(reco.rating) : ''}
-      </span>
-    </button>`;
-  if (!swipe) return `<div class="card-in" style="--d:${Math.min(i * 32, 320)}ms">${row}</div>`;
+  const label = [reco.title, sub.label, STATUS[reco.category][reco.status], noPos && 'position à ajouter'].filter(Boolean).join(', ');
   return `
-    <div class="swipe card-in" data-id="${esc(reco.id)}" style="--d:${Math.min(i * 32, 320)}ms;--act-c:${left.color}">
+    <div class="swipe card-in" data-id="${esc(reco.id)}" style="--d:${Math.min(i * 32, 320)}ms;--act-c:${left.color};--act-ink:${left.ink}">
       <div class="swipe-act left" aria-hidden="true"><span class="act-inner">${esc(left.label)}${icon(left.icon, { size: 22, stroke: 2.6 })}</span></div>
       <div class="swipe-act right" aria-hidden="true"><span class="act-inner">${icon('star', { size: 22, stroke: 2.4 })}${reco.favorite ? 'Retirer' : 'Favori'}</span></div>
-      ${row}
+      <button type="button" class="row is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" aria-label="${esc(label)}">
+        ${thumb(reco)}
+        <span class="row-main">
+          <span class="row-title"><span>${esc(reco.title)}</span>${reco.favorite ? icon('star', { size: 14, cls: 'fav' }) : ''}</span>
+          <span class="row-sub">${esc([where(reco), who && namesText(personsOf(reco))].filter(Boolean).join(' · '))}</span>
+        </span>
+        <span class="row-end">
+          ${noPos ? icon('map-pin', { size: 18, cls: 'nopos' }) : ''}
+          ${dist ? `<span>${dist}</span>` : ''}
+          ${reco.status === 'dropped' ? icon('thumbs-down', { size: 17 }) : ''}
+          ${reco.status === 'done' ? (reco.rating ? score(reco.rating) : icon('check', { size: 18, stroke: 2.4, cls: 'seen' })) : ''}
+        </span>
+      </button>
     </div>`;
 }
 
@@ -115,7 +118,7 @@ export function posterTile(reco, { i = 0, newId = null } = {}) {
   const sub = subcat(reco.category, reco.subcategory);
   const persons = personsOf(reco);
   const src = imageOf(reco, 'w342');
-  const meta = [reco.details?.year, initialsText(persons)].filter(Boolean).join(' · ');
+  const meta = namesText(persons) || reco.details?.year || '';
   const badge = reco.status === 'done'
     ? (reco.rating
       ? `<span class="tile-rating">${icon('star', { size: 12 })}${reco.rating}</span>`

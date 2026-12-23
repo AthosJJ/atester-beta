@@ -7,12 +7,12 @@ Cahier des charges : [SPEC.md](SPEC.md) · Améliorations ergonomiques intégré
 ## Fonctionnalités
 
 - **Ajout rapide en un écran** (bouton + central) : catégorie pré-sélectionnée, le clavier s'ouvre quand on touche « Quoi », suggestions dès 3 caractères (lieux via Photon/OpenStreetMap, films et séries via TMDB, livres via Google Books, podcasts via iTunes), « Je suis devant » (position GPS et adresse), personnes récentes en un tap, sous-catégorie devinée, détection des doublons (« Déjà recommandé par Paul — ajouter Marie ? »), brouillon conservé.
-- **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances, « Zone de la carte ». Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages ; site web du lieu ou recherche en un geste.
+- **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances. Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages ; site web du lieu ou recherche en un geste.
 - **Films et séries** : grille d'affiches 2:3, plateformes en France, par abonnement ou gratuites (JustWatch via TMDB), chacune ouvrant le film ou, à défaut, la page « Où regarder » de TMDB.
 - **Livres et podcasts** dans un même onglet : puces Livres et Podcasts pour isoler un type et ouvrir ses genres, statuts adaptés (À lire, À écouter). Livres : couverture, auteur, année, pages, lien vers Google Books. Podcasts : pochette, épisode précis, « Ouvrir dans Podcasts ».
-- **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), compteurs par catégorie, note moyenne, fiche avec « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
+- **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), nombre de recommandations, note moyenne, fiche avec « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
 - **Contacts et envois** (bêta) : pseudo choisi à l'inscription, contacts par pseudo exact ou par lien, avec l'accord des deux ; « Envoyer à… » sur chaque fiche, une conversation par personne avec tout ce qui a été envoyé et reçu (une reco refusée peut encore y être ajoutée), « Le dire à… » quand on note une reco reçue ; bloquer, signaler.
-- **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
+- **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, zone de la carte, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
 - **Statuts** : balayage à gauche pour « testé » (note et avis facultatifs), à droite pour favori ; appui long pour les actions rapides ; annulation partout.
 - **Compte** : création, connexion, mot de passe oublié, déconnexion (l'appareil efface alors tout ce qu'il gardait du compte). Données synchronisées entre appareils, cache local pour le hors-ligne.
 - **Passage depuis la 1.x** : « Importer mes données locales » envoie l'ancien stockage de l'appareil dans le compte, sans doublons, vérifie que tout y est puis propose de vider l'ancien stockage.
@@ -41,7 +41,7 @@ Projet Firebase `athos-apps`, forfait gratuit Spark. La configuration web est da
 
 1. Incrémenter `CACHE_VERSION` dans `sw.js` **et** `APP_VERSION` dans `js/config.js` (même numéro).
 2. Vérifier : `node tools/check-sw.mjs` (tous les fichiers servis sont pré-cachés, versions identiques).
-3. Pousser sur `main`. Au prochain lancement en ligne, l'app affiche « Nouvelle version disponible — Recharger ». Réglages › « Rechercher une mise à jour » force la vérification.
+3. Pousser sur `main`. Au prochain lancement en ligne, l'app affiche « Nouvelle version disponible — Recharger ». Réglages › « Mise à jour » force la vérification.
 
 ## Installation sur iPhone
 
@@ -71,7 +71,7 @@ js/utils.js             texte, dates relatives, couleurs, stockage local
 js/store/               synchronisation Firestore (cloud), recommandations, personnes, contacts et envois (social), filtres, réglages, événements
 js/services/            Firebase, compte, clés d'API, ancien stockage, Photon, sites des lieux, TMDB, liens des plateformes, mise à jour des fiches, Google Books, iTunes, sauvegarde, géolocalisation, carte, photos, clavier et viewport iOS, exemples, HTTP
 js/views/               connexion, Lieux, Films & séries, Livres & podcasts, Personnes, fiches, Échanges, conversation, ajout, réglages
-js/components/          barre d'onglets, panneaux, filtres, cartes, contacts, envoi, avatars, recadrage photo, itinéraire, notes, toasts, gestes, icônes
+js/components/          barre d'onglets, onglets de texte, panneaux, filtres, cartes, contacts, envoi, avatars, recadrage photo, itinéraire, notes, toasts, gestes, icônes
 vendor/                 Leaflet 1.9, Leaflet.markercluster 1.5, MapLibre GL 6, maplibre-gl-leaflet (hors ligne, sans CDN ; le SDK Firebase vient du CDN officiel et est gardé par le service worker)
 icons/                  icônes 64, 180, 192, 512, maskable, écrans de lancement, logos TMDB et Google
 tools/                  make-icons.mjs, extract-icons.mjs, check-sw.mjs

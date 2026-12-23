@@ -29,7 +29,6 @@ import { loadDemo } from './services/demo.js';
 import { openAdd, openEdit, addHooks } from './views/add.js';
 import { personHooks } from './views/person-detail.js';
 import { settingsHooks } from './views/settings.js';
-import { hideSwipeHint } from './views/hints.js';
 import placesView from './views/places.js';
 import screensView from './views/screens.js';
 import podcastsView from './views/podcasts.js';
@@ -384,7 +383,7 @@ function wire() {
   });
 
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-open], [data-act="add"], [data-act="demo"], [data-act="reset"], [data-act="hide-hint"], [data-act="directions"]');
+    const t = e.target.closest('[data-open], [data-act="add"], [data-act="demo"], [data-act="reset"], [data-act="directions"]');
     if (!t) return;
     if (t.dataset.open) { go(`#/reco/${encodeURIComponent(t.dataset.open)}`); return; }
     switch (t.dataset.act) {
@@ -400,7 +399,6 @@ function wire() {
       case 'reset':
         if (current && CONTENT_TABS.includes(current.name)) resetFilters(current.name);
         break;
-      case 'hide-hint': hideSwipeHint(); break;
       default: break;
     }
   });

@@ -1,58 +1,54 @@
 /* Onglet Personnes : demandes à accepter, contacts, puis les autres personnes.
-   Triées par nombre de recommandations, avec compteurs par catégorie et note
-   moyenne de leurs recommandations testées. */
+   Triées par nombre de recommandations, avec la note moyenne de celles que j'ai
+   testées. */
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
+import { score } from '../components/rating.js';
 import { badge } from '../components/tabbar.js';
 import { accept, decline, cancelRequest, contactMenu, openAddContact } from '../components/contacts.js';
 import { emptyState } from './empty.js';
 import { allPersons, personStats } from '../store/persons.js';
 import { contacts, asked, requests, inboxCount } from '../store/social.js';
-import { TEXT_DEBOUNCE, CATEGORIES, CATEGORY_KEYS } from '../config.js';
-import { esc, norm, debounce, fmtNumber, plural, relTime } from '../utils.js';
+import { TEXT_DEBOUNCE } from '../config.js';
+import { esc, norm, debounce, plural, relTime } from '../utils.js';
 import { go } from '../router.js';
 
 let section, head, body, input, clearBtn, topbar;
 let q = '';
 
 const card = (html, i) => `<div class="card-in" style="--d:${Math.min(i * 30, 300)}ms">${html}</div>`;
-const chevron = `<span class="chev">${icon('chevron-right', { size: 18 })}</span>`;
-const PENDING = '<span class="status todo">En attente</span>';
+const PENDING = '<span>En attente</span>';
 
 /* link : le contact correspondant, s'il y en a un. */
 function row({ p, s, link }) {
-  const counts = CATEGORY_KEYS.filter((k) => s.byCat[k])
-    .map((k) => `<span>${icon(CATEGORIES[k].icon, { size: 14, stroke: 2.2 })}${s.byCat[k]}</span>`).join('');
-  const label = `${p.name}, ${s.total} recommandation${s.total > 1 ? 's' : ''}${link && !link.linked ? ', demande en attente' : ''}`;
+  const waiting = link && !link.linked;
+  const total = s.total ? plural(s.total, ['reco', 'recos']) : '';
   return `
-    <a class="row prow" href="#/personne/${encodeURIComponent(p.id)}" aria-label="${esc(label)}">
+    <a class="row" href="#/personne/${encodeURIComponent(p.id)}">
       ${avatar(p, 48)}
       <span class="row-main">
-        <span class="row-title"><span>${esc(p.name)}</span>${p.isMe ? '<em class="me-tag">mes découvertes</em>' : ''}</span>
-        <span class="pcounts">${link ? `<span class="at">@${esc(link.pseudo)}</span>` : ''}${counts || (link ? '' : '<span>Aucune recommandation</span>')}</span>
+        <span class="row-title"><span>${esc(p.name)}</span></span>
+        <span class="row-sub">${esc([link && '@' + link.pseudo, total].filter(Boolean).join(' · '))}</span>
       </span>
-      <span class="row-end side">
-        ${link && !link.linked ? PENDING : s.avg != null ? `<span class="avg">${icon('star', { size: 14 })}${fmtNumber(s.avg)}</span>` : ''}
-        ${chevron}
-      </span>
+      <span class="row-end">${waiting ? PENDING : s.avg != null ? score(s.avg) : ''}</span>
     </a>`;
 }
 
 /* Contact qui ne correspond encore à personne dans ma liste. */
 const stranger = (c) => `
-  <button type="button" class="row prow" data-${c.linked ? 'who' : 'cancel'}="${esc(c.uid)}">
+  <button type="button" class="row" data-${c.linked ? 'who' : 'cancel'}="${esc(c.uid)}">
     ${avatar(c.face, 48)}
     <span class="row-main"><span class="row-title"><span>@${esc(c.pseudo)}</span></span><span class="row-sub">Qui est-ce ?</span></span>
-    <span class="row-end side">${c.linked ? '' : PENDING}${chevron}</span>
+    <span class="row-end">${c.linked ? '' : PENDING}</span>
   </button>`;
 
 const request = (c) => `
-  <div class="xcard flat request">
+  <div class="request">
     ${avatar(c.face, 48)}
     <span class="row-main"><span class="row-title"><span>${esc(c.name)}</span></span><span class="row-sub">${esc((c.person ? `@${c.pseudo} · ` : '') + relTime(c.at))}</span></span>
     <span class="request-acts">
       <button type="button" class="btn btn-primary sm" data-accept="${esc(c.uid)}">Accepter</button>
-      <button type="button" class="rbtn sm flat" data-decline="${esc(c.uid)}" aria-label="Refuser ${esc(c.name)}">${icon('x', { size: 18, stroke: 2.4 })}</button>
+      <button type="button" class="rbtn bare" data-decline="${esc(c.uid)}" aria-label="Refuser ${esc(c.name)}">${icon('x', { size: 20 })}</button>
     </span>
   </div>`;
 
@@ -73,7 +69,7 @@ function render() {
   const strangers = links.filter((c) => !c.person && found(c.pseudo));
   const waiting = k ? [] : requests();
 
-  const search = `<button type="button" class="rbtn sm" data-act="psearch" aria-label="Rechercher une personne">${icon('search', { size: 18 })}</button>`;
+  const search = `<button type="button" class="rbtn bare" data-act="psearch" aria-label="Rechercher une personne">${icon('search', { size: 19 })}</button>`;
   const hasAny = links.length || allPersons().some((p) => !p.isMe || personStats(p.id).total);
   const part = (title, items, end = '') => (items.length ? `<div class="list-label"><h2>${title}</h2>${end}</div><div class="list">${items.map(card).join('')}</div>` : '');
   const linked = [...people.filter((x) => x.link?.linked).map(row), ...strangers.filter((c) => c.linked).map(stranger),
@@ -98,9 +94,9 @@ export default {
           <div class="title-row">
             <h1 class="large-title" style="--em:5.3">Personnes</h1>
             <div class="head-actions">
-              <button type="button" class="rbtn" data-act="inbox"></button>
-              <button type="button" class="rbtn" data-act="add-contact" aria-label="Ajouter un contact">${icon('user-plus')}</button>
-              <button type="button" class="rbtn" data-act="settings" aria-label="Réglages">${icon('settings')}</button>
+              <button type="button" class="rbtn bare" data-act="inbox"></button>
+              <button type="button" class="rbtn bare" data-act="add-contact" aria-label="Ajouter un contact">${icon('user-plus')}</button>
+              <button type="button" class="rbtn bare" data-act="settings" aria-label="Réglages">${icon('settings')}</button>
             </div>
           </div>
           <div class="search-row">

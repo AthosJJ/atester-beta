@@ -2,12 +2,11 @@
    Carte : épingles colorées par sous-catégorie, regroupées au-delà de 30,
    recadrage automatique sur les résultats (sauf déplacement manuel récent),
    aperçu flottant au tap, « Me localiser ». */
-import { createHeader, listMeta } from './content-tab.js';
+import { createHeader } from './content-tab.js';
 import { emptyState, filteredEmpty } from './empty.js';
-import { swipeHint } from './hints.js';
 import { icon } from '../components/icons.js';
 import { recoRow, subBubble, statusBadge } from '../components/reco-card.js';
-import { avatarStack, namesText } from '../components/person-avatar.js';
+import { namesText } from '../components/person-avatar.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu, openDoneSheet } from '../components/reco-actions.js';
 import { toast } from '../components/toast.js';
@@ -38,9 +37,11 @@ let newId = null;
 let animatePins = true;
 let lastSig = '';
 
+/* area : ce que montre la carte, que les filtres de la liste peuvent garder seul. */
 const getCtx = () => {
   const st = getFilters(TAB);
-  return { position: lastPosition(), bounds: st.zone && st.view === 'liste' ? bounds : null };
+  const area = st.view === 'liste' ? bounds : null;
+  return { position: lastPosition(), area, bounds: st.zone ? area : null };
 };
 
 /* ——— Liste ——— */
@@ -49,12 +50,9 @@ function renderList() {
   if (!recosOf('place').length) { listWrap.innerHTML = emptyState('place'); return; }
   const ctx = getCtx();
   const items = results(TAB, st, ctx);
-  const zone = bounds
-    ? `<button type="button" class="zone-toggle" data-act="zone" aria-pressed="${st.zone}">${icon('map', { size: 14, stroke: 2.4 })}Zone de la carte</button>`
-    : '';
-  if (!items.length) { listWrap.innerHTML = listMeta(TAB, items, zone) + filteredEmpty(); return; }
-  listWrap.innerHTML = listMeta(TAB, items, zone) + swipeHint(STATUS.place.done)
-    + `<div class="list">${items.map((r, i) => recoRow(r, { i, position: ctx.position, newId })).join('')}</div>`;
+  listWrap.innerHTML = items.length
+    ? `<div class="list">${items.map((r, i) => recoRow(r, { i, position: ctx.position, newId })).join('')}</div>`
+    : filteredEmpty();
   newId = null;
 }
 
@@ -192,15 +190,13 @@ function openPreview(id, { silent = false } = {}) {
         <div class="grow">
           <h3>${esc(r.title)}</h3>
           <p class="row-sub">${esc([sub.label, r.details.city, dist].filter(Boolean).join(' · '))}</p>
-          ${persons.length ? `<div class="row-people">${avatarStack(persons, { size: 22 })}<span class="names">Recommandé par ${esc(namesText(persons))}</span></div>` : ''}
+          ${persons.length ? `<p class="row-sub">Recommandé par ${esc(namesText(persons))}</p>` : ''}
+          ${r.status === 'todo' ? '' : statusBadge(r)}
         </div>
-        <div class="row-end">
-          <button type="button" class="rbtn sm" data-act="close-preview" aria-label="Fermer l’aperçu">${icon('x', { size: 16, stroke: 2.6 })}</button>
-          ${statusBadge(r)}
-        </div>
+        <button type="button" class="rbtn bare sm" data-act="close-preview" aria-label="Fermer l’aperçu">${icon('x', { size: 18 })}</button>
       </div>
       <div class="preview-actions">
-        ${directionsButton(r, { cls: 'btn btn-soft' })}
+        ${directionsButton(r, { cls: 'btn btn-ghost' })}
         <button type="button" class="btn btn-primary" data-open="${esc(r.id)}">Voir la fiche</button>
         ${r.status === 'todo' ? `<button type="button" class="rbtn accent" data-act="preview-done" data-id="${esc(r.id)}" aria-label="${esc(S.mark)}">${icon('check', { stroke: 2.6 })}</button>` : ''}
       </div>
@@ -326,7 +322,7 @@ export default {
       segment: {
         label: 'Affichage',
         alwaysShow: true,
-        items: [{ key: 'carte', label: 'Carte', icon: 'map' }, { key: 'liste', label: 'Liste', icon: 'list' }],
+        items: [{ key: 'carte', label: 'Carte' }, { key: 'liste', label: 'Liste' }],
         get: (st) => st.view,
         set: (k) => setFilters(TAB, { view: k })
       }
@@ -340,7 +336,6 @@ export default {
       else if (act === 'locate') locate(el);
       else if (act === 'close-preview') closePreview();
       else if (act === 'preview-done') openDoneSheet(el.dataset.id);
-      else if (act === 'zone') setFilters(TAB, { zone: !getFilters(TAB).zone });
     });
     bindPreviewDrag();
     bindSwipe(listWrap, { onLeft: swipeStatus, onRight: toggleFav });

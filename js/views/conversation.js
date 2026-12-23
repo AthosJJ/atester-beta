@@ -53,7 +53,7 @@ function card(s) {
   return `
     <article class="xcard${s.sent ? ' me' : ''}${refused ? ' refused' : ''}${s.sent && s.pending && !s.thread.length ? ' wait' : ''}">
       ${speaker(s.sent)}
-      <div class="xhead">${item}<button type="button" class="rbtn sm" data-menu="${id}" aria-label="Plus d’actions pour ${esc(s.item.title)}">${icon('ellipsis', { size: 18 })}</button></div>
+      <div class="xhead">${item}<button type="button" class="rbtn bare sm" data-menu="${id}" aria-label="Plus d’actions pour ${esc(s.item.title)}">${icon('ellipsis', { size: 18 })}</button></div>
       ${s.text ? `<p class="said">${plainText(s.text)}</p>` : ''}${foot}
     </article>`;
 }
@@ -311,7 +311,7 @@ export default {
       <button type="button" class="btn btn-primary sm upward" data-act="up" hidden>${icon('arrow-up', { size: 17, stroke: 2.6 })}<span></span></button>
       <form class="msg-bar" hidden>
         <div class="msg-aim" hidden>${icon('reply', { size: 16, stroke: 2.4 })}<span class="ellipsis"></span>
-          <button type="button" class="rbtn sm" data-act="unaim" aria-label="Ne plus répondre à cette reco">${icon('x', { size: 16, stroke: 2.6 })}</button></div>
+          <button type="button" class="rbtn bare sm" data-act="unaim" aria-label="Ne plus répondre à cette reco">${icon('x', { size: 16, stroke: 2.6 })}</button></div>
         <textarea rows="1" maxlength="${TEXT_MAX}" placeholder="Message" aria-label="Message" enterkeyhint="send"></textarea>
         <button type="submit" class="rbtn send" aria-label="Envoyer" disabled>${icon('send', { size: 19 })}</button>
       </form>`;

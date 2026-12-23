@@ -1,7 +1,8 @@
 /* Ajout rapide (et édition) d'une recommandation, sur un seul écran :
-   catégorie (trois boutons ronds, pré-sélectionnée), Quoi (le clavier s'ouvre
-   quand on touche le champ, suggestions dès 3 caractères), Qui (puces récentes + autocomplétion),
-   sous-catégorie devinée, puis « Plus de détails » replié.
+   catégorie (boutons ronds, pré-sélectionnée), Quoi (le clavier s'ouvre quand on
+   touche le champ, suggestions dès 3 caractères), Qui (puces récentes, « Autre »
+   ouvre la saisie d'un prénom), sous-catégorie devinée (rangée glissante), puis
+   « Plus de détails » replié.
    Enregistrer tient en moins de 10 s, hors ligne compris. */
 import { icon } from '../components/icons.js';
 import { avatar, personChip, namesText } from '../components/person-avatar.js';
@@ -34,6 +35,8 @@ export const addHooks = { saved: null };
 
 let sheet = null;
 let f = null;          // état du formulaire
+let whoIds = [];       // personnes proposées ; l'ordre ne bouge plus une fois l'ajout ouvert
+let asking = false;    // champ « Autre personne… » affiché
 let sugg = [];         // suggestions affichées
 let searchCtrl = null;
 let searchSeq = 0;
@@ -128,7 +131,7 @@ function build({ restored = false, research = false, focus = null } = {}) {
       <div class="field" data-r="qui-field">
         <span class="field-label"><span>Qui te l’a conseillé ?</span></span>
         <div class="who-chips" data-r="who"></div>
-        <div class="quoi-wrap">
+        <div class="quoi-wrap" data-r="ask">
           <span class="lead">${icon('user-plus', { size: 20 })}</span>
           <input class="input" data-r="person" type="text" placeholder="Autre personne…" autocomplete="off"
             autocapitalize="words" autocorrect="off" enterkeyhint="done" maxlength="40" aria-label="Ajouter une personne">
@@ -140,7 +143,7 @@ function build({ restored = false, research = false, focus = null } = {}) {
       <div class="field">
         <span class="field-label"><span data-r="sub-label">Sous-catégorie</span>
           <span class="guess" data-r="guess" hidden>${icon('sparkles', { size: 12 })}<span></span></span></span>
-        <div class="sub-grid" data-r="subs"></div>
+        <div class="slide subs" data-r="subs"></div>
       </div>
 
       <button type="button" class="more-toggle" data-act="more" aria-expanded="false">${icon('chevron-down', { size: 18 })}<span>Plus de détails</span></button>
@@ -163,7 +166,7 @@ function build({ restored = false, research = false, focus = null } = {}) {
         </label>
         <div data-r="cat-more"></div>
       </div>
-      ${editing ? `<button type="button" class="btn btn-danger block" data-act="delete" style="margin-top:8px">${icon('trash-2', { size: 18 })}Supprimer</button>` : ''}`,
+      ${editing ? `<button type="button" class="btn btn-danger block" data-act="delete" style="margin-top:16px">${icon('trash-2', { size: 18 })}Supprimer</button>` : ''}`,
     foot: `<button type="button" class="btn btn-primary block" data-save>${icon(editing ? 'check' : 'plus', { size: 20, stroke: 2.6 })}<span>${editing ? 'Enregistrer' : 'Ajouter'}</span></button>`,
     onClose: onClose
   });
@@ -178,6 +181,7 @@ function build({ restored = false, research = false, focus = null } = {}) {
   setMore(f.moreOpen || Boolean(f.theirNote || f.link));
 
   renderCategory();
+  listWho();
   renderWho();
   renderPicked();
   syncSave();
@@ -227,23 +231,38 @@ function renderNet() {
 function renderSubs() {
   const list = subcats(f.category);
   if (!list.some((s) => s.key === f.subcat)) f.subcat = 'other';
-  $b('[data-r="subs"]').innerHTML = list.map((s) => `
+  const box = $b('[data-r="subs"]');
+  const left = box.dataset.cat === f.category ? box.scrollLeft : 0;
+  box.dataset.cat = f.category;
+  box.innerHTML = list.map((s) => `
     <button type="button" class="chip${s.key === f.subcat ? ' on' : ''}" data-sub="${esc(s.key)}" aria-pressed="${s.key === f.subcat}"
       style="--chip-c:${s.color};--chip-ink:${inkOn(s.color, { text: true })}">${subBubble(s, 28, 15)}<span>${esc(s.label)}</span></button>`).join('');
+  box.scrollLeft = left;
+  // La puce choisie ou devinée se voit en entier (« Autre », en bout de rangée, seulement si on la touche).
+  const chosen = box.querySelector('.on');
+  if (chosen && (f.subTouched || f.subcat !== 'other')) {
+    const margin = parseFloat(getComputedStyle(box).paddingLeft);
+    const from = chosen.offsetLeft - margin;
+    const to = chosen.offsetLeft + chosen.offsetWidth + margin - box.clientWidth;
+    if (left > from || left < to) box.scrollTo({ left: Math.min(from, Math.max(to, left)), behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
   $b('[data-r="guess"]').hidden = !(f.subGuessed && !f.subTouched && f.subcat !== 'other');
 }
 
+/* Les personnes déjà choisies, les récentes, puis « Moi ». Tant qu'il n'y a
+   personne d'autre à proposer, le champ est ouvert d'emblée. */
+function listWho() {
+  const mine = me()?.id;
+  const others = [...new Set([...f.personIds, ...recentPersons(6).map((p) => p.id)])].filter((id) => id !== mine);
+  whoIds = mine ? [...others, mine] : others;
+  asking = !others.length;
+}
+
 function renderWho() {
-  const recents = recentPersons(6);
-  const selected = f.personIds.map(personFor).filter(Boolean);
-  const mine = me();
-  const seen = new Set();
-  const list = [...selected.filter((p) => !p.isMe), ...recents, ...(mine ? [mine] : [])].filter((p) => {
-    if (seen.has(p.id)) return false;
-    seen.add(p.id);
-    return true;
-  });
-  $b('[data-r="who"]').innerHTML = list.map((p) => personChip(p, { pressed: f.personIds.includes(p.id), attrs: `data-pid="${esc(p.id)}"` })).join('');
+  $b('[data-r="who"]').innerHTML = whoIds.map(personFor).filter(Boolean)
+    .map((p) => personChip(p, { pressed: f.personIds.includes(p.id), attrs: `data-pid="${esc(p.id)}"` })).join('')
+    + (asking ? '' : `<button type="button" class="pchip add" data-act="ask">${icon('user-plus', { size: 18 })}<span>Autre</span></button>`);
+  $b('[data-r="ask"]').hidden = !asking;
 }
 
 function renderPicked() {
@@ -258,7 +277,7 @@ function renderPicked() {
         <span class="sug-sub">${esc(p.sub || '')}</span>
       </span>
       <span class="ok">${icon('circle-check', { size: 20 })}</span>
-      <button type="button" class="rbtn sm" data-act="unpick" aria-label="Retirer ces infos">${icon('x', { size: 16, stroke: 2.6 })}</button>
+      <button type="button" class="rbtn bare sm" data-act="unpick" aria-label="Retirer ces infos">${icon('x', { size: 18 })}</button>
     </div>`;
 }
 
@@ -636,8 +655,11 @@ function addPersonByName(name) {
   const existing = findByName(clean);
   const id = existing ? existing.id : 'new:' + clean;
   if (!f.personIds.includes(id)) f.personIds = [...f.personIds, id];
+  if (!whoIds.includes(id)) whoIds = [id, ...whoIds];
   const input = $b('[data-r="person"]');
   input.value = '';
+  input.blur();
+  asking = false;
   renderPersonSugg();
   renderWho();
   syncSave();
@@ -876,8 +898,8 @@ function bindEvents() {
     if (t.dataset.sug !== undefined) { pick(Number(t.dataset.sug)); return; }
     if (t.dataset.free !== undefined) { hideSugg(); quoi.blur(); return; }
     if (t.dataset.pid) { togglePerson(t.dataset.pid); return; }
-    if (t.dataset.pickPerson) { addPersonByName(getPerson(t.dataset.pickPerson).name); personInput.blur(); return; }
-    if (t.dataset.createPerson !== undefined) { addPersonByName(personInput.value); personInput.blur(); return; }
+    if (t.dataset.pickPerson) { addPersonByName(getPerson(t.dataset.pickPerson).name); return; }
+    if (t.dataset.createPerson !== undefined) { addPersonByName(personInput.value); return; }
     if (t.dataset.sub) {
       f.subcat = t.dataset.sub;
       f.subTouched = true;
@@ -907,6 +929,7 @@ function bindEvents() {
     }
     switch (t.dataset.act) {
       case 'here': iAmHere(t); break;
+      case 'ask': asking = true; renderWho(); personInput.focus(); break;
       case 'unpick': unpick(); break;
       case 'more': setMore(!f.moreOpen); break;
       case 'drop-draft': {

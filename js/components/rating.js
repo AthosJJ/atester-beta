@@ -1,13 +1,14 @@
 /* Notes de 1 à 5 étoiles : affichage et saisie (toucher la même étoile efface la note). */
 import { icon } from './icons.js';
-import { haptic } from '../utils.js';
+import { fmtNumber, haptic } from '../utils.js';
 
 export function starsInline(n, size = 13) {
   return `<span class="stars-inline" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5]
     .map((i) => icon('star', { size, cls: i <= n ? '' : 'off' })).join('')}</span>`;
 }
 
-export const ratingPill = (n) => `<span class="rating-pill" aria-label="Noté ${n} sur 5">${icon('star', { size: 12 })}${n}</span>`;
+/* « ★ 4,5 » au bout d'une ligne : ma note, ou la moyenne d'une personne. */
+export const score = (n) => `<span class="score">${icon('star', { size: 14 })}${fmtNumber(n)}</span>`;
 
 export function starInput(value = 0, { small = false, label = 'Note sur 5' } = {}) {
   return `<div class="stars${small ? ' sm' : ''}" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map((i) => `

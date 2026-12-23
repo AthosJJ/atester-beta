@@ -22,11 +22,11 @@ Le descriptif (`SPEC.md`) est suivi dans son intégralité. En l'analysant, plus
 
 - **Recherche repliée dans un bouton rond** : le champ s'ouvre d'un tap (clavier ouvert) et libère environ 50 px pour la carte et les listes.
 - **Barre compacte au défilement** (titre et bouton Filtres) : les filtres restent à portée sans remonter.
-- **Ligne « 12 lieux · Plus récent ⌄ »** au-dessus des listes : le nombre de résultats et le tri sont visibles et à un tap (le descriptif ne situait pas le tri).
+- **Ligne « 12 lieux · Plus récent ⌄ »** au-dessus des listes (jusqu'à la 2.4.0, voir section 25) : le nombre de résultats et le tri sont visibles et à un tap (le descriptif ne situait pas le tri).
 - **Un seul état de statut** : le contrôle « À voir / Vu / Tout » et la section Statut du panneau pilotent le même filtre ; le statut par défaut ne gonfle pas le badge du bouton Filtres ; chaque segment affiche son compteur.
 - **Rangée de puces utile** : seules les sous-catégories qui contiennent au moins un élément y figurent.
 - **Panneau de filtres en direct** : la liste bouge derrière pendant qu'on coche ; le fermer en glissant garde la sélection.
-- **Balayage dans les deux sens** : à gauche « testé » (ou « remettre à tester » si c'est déjà fait), à droite « favori », avec couleur et icône ; une astuce l'explique une fois.
+- **Balayage dans les deux sens** : à gauche « testé » (ou « remettre à tester » si c'est déjà fait), à droite « favori », avec couleur et icône ; une astuce l'expliquait une fois (jusqu'à la 2.4.0).
 - **Appui long** sur une carte ou une affiche : menu d'actions rapides (le balayage est peu pratique dans une grille d'affiches).
 - **Annulation partout** : statut, « Pas pour moi », suppression d'une recommandation ou d'une personne.
 - Toucher l'onglet actif remonte en haut ; l'app se rouvre sur le dernier onglet utilisé, avec ses filtres.
@@ -63,7 +63,7 @@ Le descriptif (`SPEC.md`) est suivi dans son intégralité. En l'analysant, plus
 
 ## 7. Écarts techniques assumés
 
-- Modules ajoutés à la structure prévue : `js/utils.js`, `js/store/settings.js` (table `meta`), `js/services/{http,geo,map,demo}.js`, `js/views/{content-tab,empty,hints}.js`, `js/components/{reco-actions,swipe,celebrate}.js`, et `tools/` (icônes, contrôle du service worker).
+- Modules ajoutés à la structure prévue : `js/utils.js`, `js/store/settings.js` (table `meta`), `js/services/{http,geo,map,demo}.js`, `js/views/{content-tab,empty}.js`, `js/components/{reco-actions,swipe,celebrate}.js`, et `tools/` (icônes, contrôle du service worker).
 - Seul le cache de la coquille est purgé à chaque version : les tuiles et les affiches déjà vues restent disponibles hors ligne après une mise à jour.
 - `#/ajout` ouvre la feuille d'ajout par-dessus l'onglet de la catégorie (c'est un panneau, pas une page).
 - Grand titre à 30 px au lieu de 28 px (en police arrondie jusqu'à la 1.3, en police système depuis la 1.4, comme le prévoit le descriptif).
@@ -75,7 +75,7 @@ Le descriptif (`SPEC.md`) est suivi dans son intégralité. En l'analysant, plus
 | Accent unique terracotta `#E07A5F` | Palette « Encre » : boutons pleins encre (texte crème), touches de corail `#E8846A` (onglet actif, icônes, liens) ; en sombre, boutons crème. Icône et écrans de lancement recolorés | Le terracotta en aplat paraissait lourd ; l'encre garde le caractère chaleureux avec plus de légèreté |
 | `apple-mobile-web-app-status-bar-style` : `black-translucent` | `default`, avec `theme-color` crème en clair et brun nuit en sombre : plus de bande colorée, la couleur du fond continue jusqu'en haut | Demande explicite : pas de bande en haut. Sur un iPhone où l'app est déjà installée, la retirer puis la réinstaller peut être nécessaire pour qu'iOS prenne le nouveau réglage |
 | Tuiles `tile.openstreetmap.org`, filtre CSS en mode sombre | Fonds CARTO, « Couleurs douces » ou « Épuré » au choix, sombre en thème sombre. **Remplacés en 1.2** : CARTO exige désormais une clé (voir section 9) | Carte plus épurée et plus lisible sous les épingles |
-| « Itinéraire » ouvre Plans | Feuille « Itinéraire avec… » : Plans, Google Maps ou Waze ; Réglages › Carte et itinéraire permet de choisir une app par défaut (le bouton ouvre alors directement cette app) | On ne peut pas savoir quelles apps sont installées ; chaque choix est un lien universel (l'app s'ouvre si elle est là, son site sinon) |
+| « Itinéraire » ouvre Plans | Feuille « Itinéraire avec… » : Plans, Google Maps ou Waze ; Réglages › Itinéraire permet de choisir une app par défaut (le bouton ouvre alors directement cette app) | On ne peut pas savoir quelles apps sont installées ; chaque choix est un lien universel (l'app s'ouvre si elle est là, son site sinon) |
 | Avatar : initiales sur la couleur de la personne | Photo facultative : touche l'avatar (pastille appareil photo) ou le bouton rond « Photo » de sa fiche, choisis dans la photothèque ou prends une photo, puis recadre (glisser, pincer ou curseur de zoom) dans un cercle. La photo apparaît partout où la personne apparaît ; « Retirer » s'annule. La couleur reste utilisée pour ses étiquettes | Reconnaître les gens d'un coup d'œil |
 | Format d'export : `id`, `name`, `color`, `isMe`, `createdAt` | Champ facultatif `photo` (JPEG carré de 320 px en data URL, environ 30 Ko) ; `schemaVersion` reste à 1. À l'import, une photo invalide est ignorée ; en fusion, une personne sans photo reprend celle de la sauvegarde | La sauvegarde reste complète ; une ancienne version de l'app ignore simplement ce champ |
 
@@ -256,3 +256,33 @@ Retours après les premiers échanges. Rien à republier dans la console : même
 - **« Afficher le mot de passe »** : le bouton était hors de l'écran depuis la 2.0.0.
 - **Faux refus** : quand le réseau coupait juste après un envoi, Firestore le renvoyait et les règles refusaient ce doublon. L'app annonçait « Message refusé », ou « Ce pseudo est déjà pris », pour ce qui était bien arrivé. Elle vérifie maintenant avant de le dire.
 - Une conversation s'ouvre au premier élément non lu. Un message qui arrive pendant qu'on lit plus haut est annoncé sans faire bouger la page. « n recos à voir » remonte à la dernière reco sans réponse.
+
+## 25. Version 2.5.0 (bêta) : une app plus aérée
+
+Demandé après essai : « ces icônes dans les réglages sont top much », « elle n'est pas très aérée ». Choix fait sur des images avant / après. Rien à republier dans la console : mêmes règles, mêmes données que la 2.4.0.
+
+Principes : la couleur seulement là où elle dit quelque chose, plus de boîte dans une boîte, le gras réservé aux titres, chaque information une seule fois, des marges de 20 px au lieu de 16.
+
+- **Gardé tel quel** (demandé) : les boutons d'« Ajouter » (catégories, « Je suis devant », personnes, sous-catégories, dates) et les trois cases d'une fiche personne.
+- **Réglages sans icônes** : une page de texte, quatre groupes, puis « Se déconnecter » et « Tout effacer ». Thème, carte et itinéraire s'ouvrent en petit menu ; les sous-catégories et « À propos » ont leur panneau.
+- **Listes** sans cadre, d'un bord à l'autre : l'image, le titre, « Lyon · Paul ». À droite, la distance si elle est connue, ma note, ou une icône quand c'est testé sans note, « Pas pour moi » ou sans position. La ligne « 12 lieux · Plus récent » disparaît : le nombre est dans les onglets (sur la carte pour les lieux), le tri dans un bouton au bout de leur ligne (corail quand il n'est pas « Plus récent »).
+- **En-têtes** : icônes sans rond, sous-catégories en texte, « Carte / Liste » et « À voir / Vu / Tout » en onglets soulignés.
+- **Fiches** : blocs sans cadre. « Ce qu'on m'en a dit » est une citation sous « Recommandé par » ; la sous-catégorie rejoint la ligne sous le titre.
+- **Fiche personne** : plus de « Dernière recommandation… » ; une rubrique vide avec le filtre choisi ne s'affiche plus.
+- **Ajouter** : le champ « Autre personne… » s'ouvre en touchant « Autre », au bout des prénoms (d'emblée s'il n'y a encore personne) ; les sous-catégories tiennent sur une ligne qui glisse, et celle qui est devinée vient d'elle-même à l'écran.
+- **Filtres** : des visages pour les personnes, des puces en texte avec leur nombre. Le tri n'y est plus (il a son bouton). « Zone de la carte » y arrive, avec sa puce sous l'en-tête quand elle sert.
+- **Astuce du balayage** supprimée (`js/views/hints.js`), comme les autres phrases d'aide.
+- **Petits écrans** : les boutons du bas des panneaux et de l'aperçu de la carte tiennent dans 320 px. Le bouton « Supprimer » d'une sous-catégorie n'annonce plus le nombre d'éléments, la confirmation le dit. Contrastes repris : balayage « Testé » en sombre, rouge de « Supprimer » en clair.
+
+### Écarts avec SPEC.md
+
+| Descriptif | Bêta 2.5.0 |
+| --- | --- |
+| Carte de recommandation : avatars des personnes, badge de statut à droite | Prénoms en texte ; à droite, seulement ce qui sort de l'ordinaire |
+| Liste des lieux : sous-catégorie en toutes lettres, badge « Position à ajouter » | La pastille colorée ; une épingle orangée |
+| Grille des films : année et initiales sous l'affiche | Les prénoms ; l'année est sur la fiche |
+| Podcasts : « par Marie » | « France Inter · Marie » |
+| Personnes : compteurs par catégorie avec icônes | « 6 recos » ; le détail est sur la fiche |
+| Fiche personne : « dernière recommandation il y a 12 jours » | Retiré |
+| Contrôles segmentés (Carte / Liste, À voir / Vu / Tout) | Onglets de texte |
+| Fiche : puce de sous-catégorie, bloc « Ce qu'on m'en a dit » | Dans la ligne sous le titre ; citation sous « Recommandé par » |

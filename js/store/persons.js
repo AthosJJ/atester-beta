@@ -5,7 +5,6 @@
 import { emit } from './events.js';
 import { register, put, patch, commit, DELETE, fromServer } from './cloud.js';
 import { allRecos, cacheRecos, recoOps } from './recommendations.js';
-import { CATEGORY_KEYS } from '../config.js';
 import { uid, nowISO, norm, colorFromName, levenshtein, sameData } from '../utils.js';
 
 export const ME_ID = 'me';
@@ -209,19 +208,16 @@ export function cachePersons(persons) { persons.forEach(keep); }
 export function uncachePersons(ids) { ids.forEach(drop); }
 
 export function personStats(id) {
-  const byCat = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, 0]));
-  let total = 0, done = 0, sum = 0, rated = 0, last = null;
+  let total = 0, done = 0, sum = 0, rated = 0;
   for (const r of allRecos()) {
     if (!r.personIds.includes(id)) continue;
     total++;
-    byCat[r.category]++;
     if (r.status === 'done') {
       done++;
       if (r.rating) { sum += r.rating; rated++; }
     }
-    if (!last || r.recommendedAt > last) last = r.recommendedAt;
   }
-  return { total, byCat, done, avg: rated ? sum / rated : null, rated, last };
+  return { total, done, avg: rated ? sum / rated : null };
 }
 
 /* Les personnes utilisées le plus récemment (pour les puces de l'ajout rapide). */

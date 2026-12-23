@@ -46,7 +46,7 @@ export function openSheet({
         <div class="sheet-title-row">
           <h2 class="sheet-title">${esc(title)}</h2>
           ${headExtra}
-          ${showClose ? `<button type="button" class="rbtn sm" data-close aria-label="${esc(closeLabel)}">${icon('x', { size: 18, stroke: 2.4 })}</button>` : ''}
+          ${showClose ? `<button type="button" class="rbtn bare sm" data-close aria-label="${esc(closeLabel)}">${icon('x', { size: 20 })}</button>` : ''}
         </div>
         ${sub ? `<p class="sheet-sub">${esc(sub)}</p>` : ''}
       </header>
@@ -104,7 +104,7 @@ export function closeAllSheets() {
 }
 
 /* Glisser vers le bas pour fermer : depuis l'en-tête, ou depuis le contenu
-   quand il est tout en haut (hors champs de saisie et zones défilantes). */
+   quand il est tout en haut (hors champs de saisie et rangées glissantes). */
 function bindDrag(ctrl) {
   const { el: sheet, layer } = ctrl;
   const backdrop = layer.querySelector('.backdrop');
@@ -114,7 +114,7 @@ function bindDrag(ctrl) {
     if (e.touches.length !== 1 || ctrl.closed) return;
     const t = e.target;
     const fromHead = Boolean(t.closest('.sheet-head'));
-    if (!fromHead && (ctrl.body.scrollTop > 0 || t.closest('input, textarea, select, .no-drag, .chip-row, .leaflet-container'))) return;
+    if (!fromHead && (ctrl.body.scrollTop > 0 || t.closest('input, textarea, select, .no-drag, .slide, .leaflet-container'))) return;
     g = { y0: e.touches[0].clientY, x0: e.touches[0].clientX, t0: Date.now(), dy: 0, fromHead, active: false, decided: false };
   }, { passive: true });
 

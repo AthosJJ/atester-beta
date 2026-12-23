@@ -1,6 +1,6 @@
-/* Fiche détail : visuel (affiche, pochette ou mini-carte), qui l'a recommandé,
-   ce qu'on m'en a dit, infos propres à la catégorie, mon avis, et l'action
-   principale « Marquer comme testé » dans la zone du pouce. */
+/* Fiche détail : visuel (affiche, pochette ou mini-carte), titre et faits en une
+   ligne, qui l'a recommandé avec ses mots, infos propres à la catégorie, mon avis,
+   et l'action principale « Marquer comme testé » dans la zone du pouce. */
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
 import { subBubble, statusBadge, imageOf, isPortrait, img, placeholder } from '../components/reco-card.js';
@@ -21,7 +21,7 @@ import { refreshFilm, freshen } from '../services/freshen.js';
 import { errorMessage } from '../services/http.js';
 import { openEdit } from './add.js';
 import { STATUS, CATEGORIES, MAP_MAX_ZOOM } from '../config.js';
-import { esc, cssUrl, relDate, shortDate, daysAgo, safeUrl, hostOf, copyText, IS_IOS } from '../utils.js';
+import { esc, cssUrl, relDate, safeUrl, hostOf, copyText, plural, IS_IOS } from '../utils.js';
 import { back } from '../router.js';
 
 let section, navbar, heroEl, bodyEl, bar;
@@ -79,13 +79,7 @@ async function initMiniMap(r) {
   }
 }
 
-function whenText(iso) {
-  const rel = relDate(iso);
-  const n = daysAgo(iso);
-  return n != null && n >= 0 && n <= 30 ? `${rel} · ${shortDate(iso)}` : rel;
-}
-
-/* Liens d'un lieu : le site trouvé dans OpenStreetMap va dans le bloc Adresse et
+/* Liens d'un lieu : le site trouvé dans OpenStreetMap va à côté de l'itinéraire et
    le lien saisi garde sa ligne. S'ils mènent au même site, ou s'il n'y a que le
    lien saisi, un seul bouton suffit. */
 function placeLinks(r) {
@@ -93,11 +87,13 @@ function placeLinks(r) {
   return own && site && hostOf(own) !== hostOf(site) ? { site, own } : { site: own || site, own: '' };
 }
 
+const linkButton = (url, ico, label, cls = ' block') => `
+  <a class="btn btn-ghost sm${cls}" href="${esc(url)}" target="_blank" rel="noopener">${icon(ico, { size: 17 })}<span class="ellipsis">${esc(label)}</span></a>`;
+
 function siteLink(r) {
   const url = placeLinks(r).site;
   const search = 'https://www.google.com/search?q=' + encodeURIComponent([r.title, r.details.city].filter(Boolean).join(' '));
-  return `<a class="btn btn-soft sm block site-link" href="${esc(url || search)}" target="_blank" rel="noopener">
-    ${icon(url ? 'globe' : 'search', { size: 17 })}<span class="ellipsis">${url ? esc(hostOf(url)) : 'Chercher le site web'}</span>${icon('external-link', { size: 15 })}</a>`;
+  return linkButton(url || search, url ? 'globe' : 'search', url ? hostOf(url) : 'Site web', '');
 }
 
 /* Plateforme : le film lui-même quand son adresse est connue, sinon la page
@@ -109,61 +105,48 @@ function platformLink(d, name) {
   return `<a class="tag platform" href="${esc(url)}" target="_blank" rel="noopener">${text}${icon('external-link', { size: 14 })}</a>`;
 }
 
-function infoBlock(r) {
+/* Sous le titre : « Lyon · Café », « 2021 · Film » puis les genres, « Albert Camus ·
+   1942 · 191 pages » puis le genre. « Autre » ne s'écrit que s'il n'y a rien d'autre. */
+function factLines(r, sub) {
+  const d = r.details;
+  const kind = sub.key === 'other' ? '' : sub.label;
+  const lines = {
+    place: [[d.city, kind]],
+    screen: [[d.year, kind, d.seasons && plural(d.seasons, ['saison', 'saisons'])], [(d.genres || []).join(', ')]],
+    book: [[d.author, d.year, d.pages && `${d.pages} pages`], [kind]],
+    podcast: [[d.showName !== r.title && d.showName, d.author, kind]]
+  }[r.category].map((parts) => parts.filter(Boolean).join(' · ')).filter(Boolean);
+  return lines.length ? lines : [sub.label];
+}
+
+const block = (title, html) => `<section class="dblock">${title ? `<h2 class="block-title">${title}</h2>` : ''}${html}</section>`;
+
+function infoBlocks(r) {
   const d = r.details;
   if (r.category === 'place') {
-    const hasAddr = d.address || d.city;
-    return `<section class="dblock">
-      <h2 class="block-title">${icon('map-pin', { size: 16 })}Adresse</h2>
-      ${hasAddr ? `<p class="v" style="font-weight:600;font-size:16px">${esc(d.address || d.city)}</p>${d.address && d.city ? `<p class="muted">${esc(d.city)}</p>` : ''}` : '<p class="muted">Pas encore d’adresse.</p>'}
-      <div class="addr-actions">
-        ${directionsButton(r, { cls: 'btn btn-primary sm', size: 17 })}
-        ${hasAddr ? `<button type="button" class="btn btn-soft sm" data-act="copy-address">${icon('copy', { size: 17 })}Copier l’adresse</button>` : ''}
-      </div>
-      ${siteLink(r)}
-      ${d.lat == null ? `<button type="button" class="btn btn-ghost sm block" data-act="edit-position" style="margin-top:10px">${icon('map-pin', { size: 17 })}Ajouter la position</button>` : ''}
-    </section>`;
+    const address = [d.address, d.city].filter(Boolean).join(', ');
+    return block('Adresse', `
+      <div class="addr-line"><span class="grow">${esc(address || 'Pas encore d’adresse')}</span>
+        ${address ? `<button type="button" class="rbtn bare" data-act="copy-address" aria-label="Copier l’adresse">${icon('copy', { size: 19 })}</button>` : ''}</div>
+      <div class="addr-actions">${directionsButton(r, { cls: 'btn btn-ghost sm', size: 17 })}${siteLink(r)}</div>
+      ${d.lat == null ? `<button type="button" class="btn btn-ghost sm block" data-act="edit-position">${icon('map-pin', { size: 17 })}Ajouter la position</button>` : ''}`);
   }
   if (r.category === 'screen') {
-    const facts = [
-      d.year ? ['Année', d.year] : null,
-      ['Type', subcat('screen', r.subcategory).label],
-      d.seasons ? ['Saisons', d.seasons] : null
-    ].filter(Boolean);
-    return `<section class="dblock">
-      <h2 class="block-title">${icon('clapperboard', { size: 16 })}Infos</h2>
-      <div class="facts">${facts.map(([k, v]) => `<div><span class="k">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
-      ${d.genres?.length ? `<div class="tags" style="margin-top:12px">${d.genres.map((g) => `<span class="tag">${esc(g)}</span>`).join('')}</div>` : ''}
-      <h3 class="block-title" style="margin-top:16px">${icon('tv', { size: 16 })}Où le voir</h3>
+    return block('Où le voir', `
       ${d.platforms?.length
         ? `<div class="tags">${d.platforms.map((p) => platformLink(d, p)).join('')}</div>`
-        : `<p class="muted" style="font-size:14px">${d.tmdbId ? 'Ni sur abonnement ni gratuit en France pour l’instant.' : 'Plateformes inconnues.'}</p>`}
-      ${d.tmdbId ? `<button type="button" class="btn btn-ghost sm" data-act="refresh-platforms" style="margin-top:12px">${icon('refresh-cw', { size: 16 })}Actualiser les plateformes</button>
-        <p class="credit">Plateformes : JustWatch · Données : TMDB</p>` : ''}
-      ${d.overview ? `<h3 class="block-title" style="margin-top:16px">Synopsis</h3>
+        : `<p class="muted">${d.tmdbId ? 'Ni sur abonnement ni gratuit en France pour l’instant.' : 'Plateformes inconnues.'}</p>`}
+      ${d.tmdbId ? '<p class="credit">Plateformes : JustWatch · Données : TMDB</p>' : ''}`)
+      + (d.overview ? block('Synopsis', `
         <p class="synopsis${synopsisOpen ? '' : ' clamp'}">${esc(d.overview)}</p>
-        <button type="button" class="text-btn" data-act="more-synopsis" hidden>Lire la suite</button>` : ''}
-    </section>`;
+        <button type="button" class="text-btn" data-act="more-synopsis" hidden>Lire la suite</button>`) : '');
   }
   if (r.category === 'book') {
-    const facts = [d.year ? ['Année', d.year] : null, d.pages ? ['Pages', d.pages] : null].filter(Boolean);
-    return `<section class="dblock">
-      <h2 class="block-title">${icon('book-open', { size: 16 })}Livre</h2>
-      ${d.author ? `<div class="info-row"><span class="grow"><span class="k">De</span><br><span class="v">${esc(d.author)}</span></span></div>` : ''}
-      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span class="k">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
-      ${!d.author && !facts.length ? '<p class="muted">Pas d’autres infos pour l’instant.</p>' : ''}
-      ${d.googleId ? `<a class="btn btn-ghost sm block" style="margin-top:12px" href="${esc(bookPage(d.googleId))}" target="_blank" rel="noopener">${icon('external-link', { size: 17 })}Voir sur Google Books</a>
-        <p class="credit"><img class="google" src="./icons/powered-by-google.png" width="62" height="30" alt="powered by Google"></p>` : ''}
-    </section>`;
+    return d.googleId ? block('', `${linkButton(bookPage(d.googleId), 'external-link', 'Voir sur Google Books')}
+      <p class="credit"><img class="google" src="./icons/powered-by-google.png" width="62" height="30" alt="powered by Google"></p>`) : '';
   }
-  return `<section class="dblock">
-    <h2 class="block-title">${icon('headphones', { size: 16 })}Émission</h2>
-    ${d.showName && d.showName !== r.title ? `<div class="info-row"><span class="grow"><span class="k">Émission</span><br><span class="v">${esc(d.showName)}</span></span></div>` : ''}
-    ${d.author ? `<div class="info-row"><span class="grow"><span class="k">Par</span><br><span class="v">${esc(d.author)}</span></span></div>` : ''}
-    ${d.episodeTitle ? `<div class="info-row"><span class="grow"><span class="k">Épisode conseillé</span><br><span class="v">${esc(d.episodeTitle)}</span></span></div>` : ''}
-    ${!d.author && !d.episodeTitle && !(d.showName && d.showName !== r.title) ? '<p class="muted">Pas d’autres infos pour l’instant.</p>' : ''}
-    ${d.appleUrl ? `<a class="btn btn-primary sm block" style="margin-top:12px" href="${esc(safeUrl(d.appleUrl))}" target="_blank" rel="noopener">${icon('podcast', { size: 18 })}Ouvrir dans Podcasts</a>` : ''}
-  </section>`;
+  return (d.episodeTitle ? block('Épisode conseillé', `<p>${esc(d.episodeTitle)}</p>`) : '')
+    + (d.appleUrl ? block('', linkButton(safeUrl(d.appleUrl), 'podcast', 'Ouvrir dans Podcasts')) : '');
 }
 
 function render() {
@@ -192,42 +175,25 @@ function render() {
 
   bodyEl.innerHTML = `
     <h1 class="dtitle">${esc(r.title)}</h1>
-    <div class="dmeta">
-      <span class="pill" style="--c:${sub.color}">${subBubble(sub, 22, 13)}${esc(sub.label)}</span>
-      ${statusBadge(r)}
-      ${r.favorite ? `<span class="pill plain" style="color:var(--fav)">${icon('star', { size: 14 })}<span style="color:var(--ink-2)">Favori</span></span>` : ''}
-    </div>
+    ${factLines(r, sub).map((line) => `<p class="dline">${esc(line)}</p>`).join('')}
+    ${r.status === 'todo' ? '' : `<div class="dmeta">${statusBadge(r)}</div>`}
 
-    <section class="dblock">
-      <h2 class="block-title">${icon('users', { size: 16 })}Recommandé par</h2>
-      <div class="who-line">${persons.map((p) => `<a class="person-link" href="#/personne/${encodeURIComponent(p.id)}">${avatar(p, 30)}${esc(p.name)}</a>`).join('') || '<span class="muted">Personne</span>'}</div>
-      <p class="when">${esc(whenText(r.recommendedAt))}</p>
-    </section>
+    ${block(`Recommandé par<span class="when">${esc(relDate(r.recommendedAt))}</span>`, `
+      <div class="who-line">${persons.map((p) => `<a class="person-link" href="#/personne/${encodeURIComponent(p.id)}">${avatar(p, 32)}${esc(p.name)}</a>`).join('') || '<span class="muted">Personne</span>'}</div>
+      ${r.theirNote ? `<p class="quote">${esc(r.theirNote)}</p>` : ''}`)}
 
-    ${r.theirNote ? `<section class="dblock">
-      <h2 class="block-title">${icon('quote', { size: 16 })}Ce qu’on m’en a dit</h2>
-      <p class="quote">${esc(r.theirNote)}</p>
-    </section>` : ''}
+    ${infoBlocks(r)}
 
-    ${infoBlock(r)}
+    ${link ? block('', linkButton(link, 'link', hostOf(link))) : ''}
 
-    ${link ? `<a class="dblock link-row" href="${esc(link)}" target="_blank" rel="noopener">
-      ${icon('link', { size: 18 })}<span class="grow ellipsis">${esc(hostOf(link))}</span>${icon('external-link', { size: 16 })}</a>` : ''}
-
-    ${r.status === 'done' ? `<section class="dblock">
-      <h2 class="block-title">${icon('star', { size: 16 })}Mon avis<span class="grow"></span>
-        <button type="button" class="text-btn" data-act="edit-review" style="padding:0">Modifier</button></h2>
+    ${r.status === 'done' ? block('Mon avis<button type="button" class="text-btn" data-act="edit-review">Modifier</button>', `
       ${starInput(r.rating || 0, { small: true, label: 'Ma note' })}
-      <p class="review${r.myReview ? '' : ' empty-review'}">${esc(r.myReview) || 'Pas encore d’avis écrit.'}</p>
-      ${r.doneAt ? `<p class="when">${esc(S.done)} ${esc(relDate(r.doneAt))}</p>` : ''}
-    </section>` : ''}
+      ${r.myReview ? `<p class="review">${esc(r.myReview)}</p>` : ''}
+      ${r.doneAt ? `<p class="when">${esc(S.done)} ${esc(relDate(r.doneAt))}</p>` : ''}`) : ''}
 
-    ${r.status === 'dropped' ? `<section class="dblock"><h2 class="block-title">${icon('thumbs-down', { size: 16 })}Pas pour moi</h2>
-      <p class="muted" style="font-size:14.5px">Classé comme « Pas pour moi ».</p></section>` : ''}
+    ${!hasExternal(r) ? block('', `<button type="button" class="btn btn-ghost sm block" data-act="complete">${icon('wand-sparkles', { size: 17 })}Compléter les infos</button>`) : ''}
 
-    ${!hasExternal(r) ? `<button type="button" class="btn btn-soft block" data-act="complete" style="margin-bottom:14px">${icon('wand-sparkles', { size: 18 })}Compléter les infos</button>` : ''}
-
-    <p class="credit" style="text-align:center">Ajouté ${esc(relDate(r.createdAt))}${r.updatedAt !== r.createdAt ? ` · modifié ${esc(relDate(r.updatedAt))}` : ''}</p>`;
+    <p class="credit added">Ajouté ${esc(relDate(r.createdAt))}${r.updatedAt !== r.createdAt ? ` · modifié ${esc(relDate(r.updatedAt))}` : ''}</p>`;
 
   // « Lire la suite » seulement si le texte est vraiment coupé à cette largeur.
   const syn = bodyEl.querySelector('.synopsis.clamp');
@@ -244,16 +210,13 @@ function render() {
       : `<button type="button" class="btn btn-secondary" data-act="todo">${icon('rotate-ccw', { size: 19 })}${esc(S.back)}</button>`}`;
 }
 
-async function refreshPlatforms(r, btn) {
-  btn?.classList.add('busy');
+async function refreshPlatforms(r) {
   try {
     if (!(await tmdbKey.ensure())) { toast(tmdbKey.message(), { icon: 'info' }); return; }
     const { platforms } = (await refreshFilm(r)).details;
     toast(platforms.length ? `Disponible sur ${platforms.join(', ')}` : 'Ni sur abonnement ni gratuit en France pour l’instant', { icon: 'tv' });
   } catch (err) {
     toast(errorMessage(err), { icon: 'wifi-off' });
-  } finally {
-    btn?.classList.remove('busy');
   }
 }
 
@@ -344,7 +307,6 @@ export default {
         case 'edit-review': openDoneSheet(r.id); break;
         case 'complete': openEdit(r.id, { research: true }); break;
         case 'edit-position': openEdit(r.id, { focus: 'position' }); break;
-        case 'refresh-platforms': refreshPlatforms(r, b); break;
         case 'more-synopsis': synopsisOpen = true; render(); break;
         case 'copy-address': {
           const ok = await copyText([r.details.address, r.details.city].filter(Boolean).join(', '));

@@ -61,7 +61,7 @@ export default {
       <nav class="navbar titled" aria-label="Navigation">
         <button type="button" class="rbtn glass" data-act="back" aria-label="Retour">${icon('chevron-left', { size: 22, stroke: 2.4 })}</button>
         <h1 class="navbar-title">Échanges</h1>
-        <span style="width:44px"></span>
+        <span class="spacer"></span>
       </nav>
       <div class="vwrap"></div>`;
     wrap = section.querySelector('.vwrap');

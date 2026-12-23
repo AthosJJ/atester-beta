@@ -57,7 +57,7 @@
   --warn: #E9A23B;
   --warn-soft: rgba(233, 162, 59, 0.20);
   --warn-ink: #875400;
-  --danger: #C93A28;
+  --danger: #B53120;
   --danger-soft: rgba(214, 69, 50, 0.12);
   --star: #F2A33A;
   --fav: #F2A33A;
@@ -85,7 +85,7 @@
 
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
-  --gutter: 16px;
+  --gutter: 20px;
   --tabbar-h: 60px;
   --tabbar-bottom: max(12px, calc(var(--sab) + 2px));
   --tabbar-space: calc(var(--tabbar-bottom) + var(--tabbar-h) + 18px);

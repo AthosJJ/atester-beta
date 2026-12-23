@@ -5,6 +5,7 @@
    inscription, demande le pseudo (askPseudo). */
 import { icon } from '../components/icons.js';
 import { pseudoForm, bindPseudo } from '../components/contacts.js';
+import { textTabs, syncTabs } from '../components/text-tabs.js';
 import { toast } from '../components/toast.js';
 import { socialMessage } from '../store/social.js';
 import { signIn, signUp, resetPassword, authMessage, MIN_PASSWORD } from '../services/account.js';
@@ -12,6 +13,7 @@ import { legacySummary } from '../services/legacy.js';
 import { esc } from '../utils.js';
 
 let el = null;
+const MODES = [{ key: 'signin', label: 'Se connecter' }, { key: 'signup', label: 'Créer un compte' }];
 let mode = 'signin';
 let busy = false;
 
@@ -28,8 +30,7 @@ function say(text, tone = 'error') {
 function setMode(next) {
   mode = next;
   const signup = mode === 'signup';
-  $l('.seg').style.setProperty('--i', signup ? 1 : 0);
-  el.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  syncTabs(el, 'mode', mode);
   const pw = $l('[name="password"]');
   pw.autocomplete = signup ? 'new-password' : 'current-password';
   $l('[data-r="pw-hint"]').hidden = !signup;
@@ -102,11 +103,7 @@ function build() {
       <h1 class="login-title">À tester</h1>
       <p class="login-sub">Les recommandations qu’on te fait, sur tous tes appareils.</p>
       <p class="login-note" data-r="legacy" hidden></p>
-      <div class="seg" role="group" aria-label="Connexion ou création de compte" style="--n:2;--i:0">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" data-mode="signin" aria-pressed="true">Se connecter</button>
-        <button type="button" data-mode="signup" aria-pressed="false">Créer un compte</button>
-      </div>
+      ${textTabs('Connexion ou création de compte', MODES, { attr: 'mode', current: 'signin' })}
       <form class="login-form" novalidate>
         <label class="field">
           <span class="field-label">Adresse e-mail</span>
@@ -117,7 +114,7 @@ function build() {
           <span class="field-label">Mot de passe</span>
           <span class="input-wrap">
             <input class="input" type="password" name="password" autocomplete="current-password" enterkeyhint="go">
-            <button type="button" class="rbtn" data-act="toggle-pw" aria-label="Afficher le mot de passe">${icon('eye', { size: 18 })}</button>
+            <button type="button" class="rbtn bare" data-act="toggle-pw" aria-label="Afficher le mot de passe">${icon('eye', { size: 18 })}</button>
           </span>
           <span class="hint" data-r="pw-hint" hidden>${MIN_PASSWORD} caractères minimum.</span>
         </label>

@@ -1,8 +1,8 @@
-/* Réglages : compte (adresse, déconnexion), échanges (pseudo, lien à partager,
-   comptes bloqués), import des données de l'ancienne version, sauvegarde JSON, sous-catégories (ajout, renommage, couleur, icône,
-   ordre par glisser), thème, carte et itinéraire, exemples, mise à jour,
-   attributions, zone dangereuse (double confirmation). Pas de texte
-   d'explication : les libellés suffisent. */
+/* Réglages : compte (adresse, pseudo, lien à partager, comptes bloqués), données
+   de l'ancienne version, affichage (thème, carte, itinéraire, sous-catégories),
+   sauvegarde JSON, application (installation, mise à jour, exemples, à propos),
+   puis déconnexion et effacement (double confirmation). Une ligne de texte par
+   réglage, sans icône ni explication ; un choix s'ouvre dans un panneau. */
 import { icon } from '../components/icons.js';
 import { subBubble } from '../components/reco-card.js';
 import { openSheet, actionSheet, confirmSheet } from '../components/bottom-sheet.js';
@@ -13,6 +13,7 @@ import {
 } from '../store/settings.js';
 import { allRecos, reassignSubcat } from '../store/recommendations.js';
 import { getFilters, setFilters } from '../store/filters.js';
+import { on } from '../store/events.js';
 import { flushed } from '../store/cloud.js';
 import { myPseudo, blocked } from '../store/social.js';
 import {
@@ -28,164 +29,129 @@ import { back } from '../router.js';
 export const settingsHooks = { setTheme: null, getTheme: () => 'auto', checkUpdate: null, openInstall: null, logout: null };
 
 let section, navbar, wrap;
-let subCat = 'place';
+let subCat = 'place'; // catégorie affichée dans le panneau des sous-catégories
 let legacy = null;   // données de l'ancienne version sur cet appareil ({ recos, persons } ou null)
 let busy = null;     // action en cours (import, déconnexion)
 
-function row({ act, ico, color = '#5B6B7C', title, sub = '', val = '', danger = false, chevron = false, tag = 'button', attrs = '' }) {
-  return `<${tag} ${tag === 'button' ? 'type="button"' : ''} class="srow${danger ? ' danger' : ''}" ${act ? `data-act="${act}"` : ''} ${attrs}>
-    <span class="bubble" style="--c:${color};--ci:${inkOn(color)}">${icon(ico, { size: 18 })}</span>
-    <span class="grow">${esc(title)}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
-    ${val ? `<span class="val">${val}</span>` : ''}
-    ${chevron ? `<span class="chev">${icon('chevron-right', { size: 18 })}</span>` : ''}
+const THEMES = [{ key: 'auto', label: 'Auto' }, { key: 'light', label: 'Clair' }, { key: 'dark', label: 'Sombre' }];
+const MAPS = ['liberty', 'positron'].map((key) => ({ key, label: MAP_STYLES[key].label }));
+const NAVS = [{ key: 'ask', label: 'Demander' }, ...NAV_APPS];
+const labelOf = (choices, key) => (choices.find((c) => c.key === key) || choices[0]).label;
+const mapStyle = () => getPref('mapStyle', 'liberty');
+const navApp = () => getPref('navApp', 'ask');
+
+/* wait : ce que dit la roue tant que l'action est en cours. */
+function row({ act, title, sub = '', val = '', danger = false, chevron = false, wait = '' }) {
+  const tag = act ? 'button' : 'div';
+  return `<${tag} class="srow${danger ? ' danger' : ''}"${act ? ` type="button" data-act="${act}"` : ''}>
+    <span class="grow">${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>
+    ${val ? `<span class="val">${esc(val)}</span>` : ''}
+    ${wait ? `<span class="spin" role="img" aria-label="${wait}"></span>` : ''}
+    ${chevron ? `<span class="chev">${icon('chevron-right', { size: 17 })}</span>` : ''}
   </${tag}>`;
 }
 
-function subList() {
-  return subcats(subCat).map((s) => `
-    <div class="srow" data-key="${esc(s.key)}">
-      ${subBubble(s, 34, 17)}
-      <button type="button" class="grow" data-act="edit-sub" data-key="${esc(s.key)}" style="text-align:left;font-weight:600;min-height:40px">${esc(s.label)}</button>
-      ${s.key !== 'other'
-        ? `<span class="grip" aria-label="Réordonner ${esc(s.label)}" role="button">${icon('grip-vertical', { size: 20 })}</span>`
-        : ''}
-    </div>`).join('');
-}
+const group = (title, rows) => `
+  <section class="sgroup">${title ? `<h2 class="sgroup-title">${title}</h2>` : ''}${rows.filter(Boolean).join('')}</section>`;
 
-function socialSection() {
-  const pseudo = myPseudo();
-  const n = blocked().length;
-  return `
-    <section class="sgroup">
-      <h2 class="sgroup-title">Échanges</h2>
-      <div class="scard">
-        ${row({ act: 'pseudo', ico: 'at-sign', color: '#8A55C0', title: pseudo || 'Choisir un pseudo', chevron: true })}
-        ${pseudo ? row({ act: 'invite', ico: 'share', color: '#3A7BD5', title: 'Partager mon lien', chevron: true }) : ''}
-        ${n ? row({ act: 'blocked', ico: 'ban', color: '#8A8F98', title: 'Comptes bloqués', val: String(n), chevron: true }) : ''}
-      </div>
-    </section>`;
-}
-
-function legacySection() {
-  if (!legacy) return '';
-  const what = [legacy.recos ? plural(legacy.recos, ['recommandation', 'recommandations']) : '', legacy.persons ? plural(legacy.persons, ['personne', 'personnes']) : '']
+function legacyGroup() {
+  const what = [legacy.recos && plural(legacy.recos, ['recommandation', 'recommandations']), legacy.persons && plural(legacy.persons, ['personne', 'personnes'])]
     .filter(Boolean).join(' et ');
   const imported = lsGet('legacy-imported');
-  return `
-    <section class="sgroup">
-      <h2 class="sgroup-title">Ancienne version sur cet appareil</h2>
-      <div class="scard">
-        ${row({ act: 'import-local', ico: 'cloud-upload', color: '#2F8FD8', title: 'Importer mes données locales', sub: `${esc(what)}${imported ? ` · importées le ${esc(longDate(imported))}` : ''}`, val: busy === 'import-local' ? '<span class="spin" aria-label="Import en cours"></span>' : '', chevron: busy !== 'import-local' })}
-        ${imported ? row({ act: 'clear-local', ico: 'trash-2', color: '#8A8F98', title: 'Vider l’ancien stockage' }) : ''}
-      </div>
-    </section>`;
+  return group('Ancienne version sur cet appareil', [
+    row({ act: 'import-local', title: 'Importer mes données locales', sub: what + (imported ? ` · importées le ${longDate(imported)}` : ''), wait: busy === 'import-local' ? 'Import en cours' : '' }),
+    imported && row({ act: 'clear-local', title: 'Vider l’ancien stockage' })
+  ]);
 }
 
 function render() {
-  const theme = settingsHooks.getTheme();
-  const demo = hasDemo();
-  const user = currentUser();
-  const total = allRecos().length;
-  const mapStyle = getPref('mapStyle', 'liberty');
-  const navApp = getPref('navApp', 'ask');
-  const navChoices = [{ key: 'ask', short: 'Demander' }, ...NAV_APPS.map((a) => ({ key: a.key, short: a.key === 'google' ? 'Google' : a.label }))];
+  const pseudo = myPseudo();
+  const nBlocked = blocked().length;
+  wrap.innerHTML = '<h1 class="settings-title">Réglages</h1>'
+    + group('Compte', [
+      row({ title: currentUser()?.email || 'Compte' }),
+      row({ act: 'pseudo', title: 'Pseudo', val: pseudo || 'Choisir', chevron: true }),
+      pseudo && row({ act: 'invite', title: 'Partager mon lien' }),
+      nBlocked && row({ act: 'blocked', title: 'Comptes bloqués', val: String(nBlocked), chevron: true })
+    ])
+    + (legacy ? legacyGroup() : '')
+    + group('Affichage', [
+      row({ act: 'theme', title: 'Thème', val: labelOf(THEMES, settingsHooks.getTheme()), chevron: true }),
+      row({ act: 'map', title: 'Carte', val: labelOf(MAPS, mapStyle()), chevron: true }),
+      row({ act: 'nav', title: 'Itinéraire', val: labelOf(NAVS, navApp()), chevron: true }),
+      row({ act: 'subcats', title: 'Sous-catégories', chevron: true })
+    ])
+    + group('Sauvegarde', [
+      row({ act: 'export', title: 'Exporter' }),
+      row({ act: 'import', title: 'Importer', wait: busy === 'import' ? 'Import en cours' : '' })
+    ])
+    + group('Application', [
+      !isStandalone() && row({ act: 'install', title: 'Installer sur l’écran d’accueil', chevron: true }),
+      row({ act: 'update', title: 'Mise à jour', val: `${APP_VERSION}${IS_BETA ? ' bêta' : ''}` }),
+      hasDemo() ? row({ act: 'demo-off', title: 'Retirer les exemples' }) : row({ act: 'demo-on', title: 'Charger des exemples' }),
+      row({ act: 'about', title: 'À propos', chevron: true })
+    ])
+    + group('', [
+      row({ act: 'logout', title: 'Se déconnecter', wait: busy === 'logout' ? 'Déconnexion' : '' }),
+      row({ act: 'wipe', title: 'Tout effacer', danger: true })
+    ])
+    + '<input type="file" accept="application/json,.json" data-r="file" hidden>';
+}
 
-  wrap.innerHTML = `
-    <h1 class="settings-title">Réglages</h1>
+/* Réglage à choix : la valeur choisie, si elle change. */
+async function pick(title, choices, current, apply) {
+  const v = await actionSheet({ title, actions: choices.map((c) => ({ label: c.label, value: c.key, checked: c.key === current })) });
+  if (v && v !== current) apply(v);
+}
 
-    <section class="sgroup">
-      <h2 class="sgroup-title">Compte</h2>
-      <div class="scard">
-        ${row({ tag: 'div', ico: 'mail', color: '#5B6B7C', title: user?.email || 'Compte', sub: plural(total, ['recommandation', 'recommandations']) })}
-        ${row({ act: 'logout', ico: 'log-out', color: '#D64532', title: 'Se déconnecter', danger: true, val: busy === 'logout' ? '<span class="spin" aria-label="Déconnexion"></span>' : '' })}
-      </div>
-    </section>
-
-    ${socialSection()}
-
-    ${legacySection()}
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Sauvegarde</h2>
-      <div class="scard">
-        ${row({ act: 'export', ico: 'download', color: '#2E8B57', title: 'Exporter', chevron: true })}
-        ${row({ act: 'import', ico: 'upload', color: '#3A7BD5', title: 'Importer', val: busy === 'import' ? '<span class="spin" aria-label="Import en cours"></span>' : '', chevron: busy !== 'import' })}
-      </div>
-      <input type="file" accept="application/json,.json" data-r="file" hidden>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Sous-catégories</h2>
-      <div class="seg" role="group" aria-label="Catégorie" style="--n:${CATEGORY_KEYS.length};--i:${CATEGORY_KEYS.indexOf(subCat)}">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        ${CATEGORY_KEYS.map((c) => `<button type="button" data-subcat="${c}" aria-pressed="${c === subCat}" aria-label="${esc(CATEGORIES[c].label)}">${esc(CATEGORIES[c].short)}</button>`).join('')}
-      </div>
-      <div class="scard" data-r="sublist">${subList()}</div>
-      <button type="button" class="btn btn-soft sm" data-act="add-sub" style="margin-top:10px">${icon('plus', { size: 17, stroke: 2.6 })}Ajouter une sous-catégorie</button>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Apparence</h2>
-      <div class="seg" role="group" aria-label="Thème" style="--n:3;--i:${['auto', 'light', 'dark'].indexOf(theme)}">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" data-theme-set="auto" aria-pressed="${theme === 'auto'}">${icon('sun-moon', { size: 16 })}Auto</button>
-        <button type="button" data-theme-set="light" aria-pressed="${theme === 'light'}">${icon('sun', { size: 16 })}Clair</button>
-        <button type="button" data-theme-set="dark" aria-pressed="${theme === 'dark'}">${icon('moon', { size: 16 })}Sombre</button>
-      </div>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Carte et itinéraire</h2>
-      <p class="hint" style="margin:0 8px 8px">Style de la carte</p>
-      <div class="seg" role="group" aria-label="Style de la carte" style="--n:2;--i:${mapStyle === 'positron' ? 1 : 0}">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" data-mapstyle="liberty" aria-pressed="${mapStyle !== 'positron'}">${icon('palette', { size: 16 })}${esc(MAP_STYLES.liberty.label)}</button>
-        <button type="button" data-mapstyle="positron" aria-pressed="${mapStyle === 'positron'}">${icon('map', { size: 16 })}${esc(MAP_STYLES.positron.label)}</button>
-      </div>
-      <p class="hint" style="margin:4px 8px 8px">Itinéraire avec</p>
-      <div class="seg" role="group" aria-label="Application d’itinéraire" style="--n:4;--i:${Math.max(0, navChoices.findIndex((c) => c.key === navApp))}">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        ${navChoices.map((c) => `<button type="button" data-navapp="${c.key}" aria-pressed="${c.key === navApp}">${esc(c.short)}</button>`).join('')}
-      </div>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Exemples</h2>
-      <div class="scard">
-        ${demo
-          ? row({ act: 'demo-off', ico: 'trash-2', color: '#8A8F98', title: 'Retirer les exemples' })
-          : row({ act: 'demo-on', ico: 'sparkles', color: '#9B5DE5', title: 'Charger des exemples' })}
-      </div>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Application</h2>
-      <div class="scard">
-        ${!isStandalone() ? row({ act: 'install', ico: 'square-plus', color: '#5B6B7C', title: 'Installer sur l’écran d’accueil', chevron: true }) : ''}
-        ${row({ act: 'update', ico: 'refresh-cw', color: '#2F8FD8', title: 'Rechercher une mise à jour', val: `v${APP_VERSION}${IS_BETA ? ' bêta' : ''}` })}
-      </div>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">À propos</h2>
-      <div class="scard about">
-        <p>Carte : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, Photon.</p>
-        <p><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="./icons/tmdb.svg" width="56" height="24" alt="TMDB"></a></p>
-        <p>Films et séries&nbsp;: TMDB, JustWatch, Wikidata. Cette application utilise TMDB et ses API mais n’est ni soutenue, ni certifiée, ni approuvée par TMDB.</p>
-        <p>Livres&nbsp;: Google Books. Podcasts&nbsp;: Apple. Icônes&nbsp;: Lucide.</p>
-      </div>
-    </section>
-
-    <section class="sgroup">
-      <h2 class="sgroup-title">Zone dangereuse</h2>
-      <div class="scard">
-        ${row({ act: 'wipe', ico: 'triangle-alert', color: '#D64532', title: 'Tout effacer', danger: true })}
-      </div>
-    </section>`;
-  bindReorder(wrap.querySelector('[data-r="sublist"]'));
+/* Mentions obligatoires : cartes, TMDB (logo et phrase imposés), livres, podcasts. */
+function openAbout() {
+  openSheet({
+    title: 'À propos',
+    body: `<div class="about">
+      <p>Carte : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, Photon.</p>
+      <p><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="./icons/tmdb.svg" width="56" height="24" alt="TMDB"></a></p>
+      <p>Films et séries&nbsp;: TMDB, JustWatch, Wikidata. Cette application utilise TMDB et ses API mais n’est ni soutenue, ni certifiée, ni approuvée par TMDB.</p>
+      <p>Livres&nbsp;: Google Books. Podcasts&nbsp;: Apple. Icônes&nbsp;: Lucide.</p></div>`
+  });
 }
 
 /* ——— Sous-catégories ——— */
+
+function openSubcats() {
+  const s = openSheet({
+    title: 'Sous-catégories',
+    tall: true,
+    body: `
+      <div class="slide chip-row" role="group" aria-label="Catégorie">
+        ${CATEGORY_KEYS.map((c) => `<button type="button" class="chip" data-subcat="${c}">${esc(CATEGORIES[c].label)}</button>`).join('')}</div>
+      <div data-r="list"></div>`,
+    foot: `<button type="button" class="btn btn-ghost block" data-act="add-sub">${icon('plus', { size: 18, stroke: 2.4 })}Ajouter une sous-catégorie</button>`,
+    onClose: () => off()
+  });
+  const list = s.body.querySelector('[data-r="list"]');
+  const paint = () => {
+    s.body.querySelectorAll('[data-subcat]').forEach((b) => {
+      const on = b.dataset.subcat === subCat;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    list.innerHTML = subcats(subCat).map((x) => `
+      <div class="srow" data-key="${esc(x.key)}">
+        <button type="button" class="srow-main" data-act="edit-sub">${subBubble(x, 36, 18)}<span class="grow">${esc(x.label)}</span></button>
+        ${x.key !== 'other' ? `<span class="grip no-drag" role="button" aria-label="Réordonner ${esc(x.label)}">${icon('grip-vertical', { size: 20 })}</span>` : ''}
+      </div>`).join('');
+  };
+  const off = on('meta', (key) => { if (key === 'subcategories') paint(); });
+  s.el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-subcat], [data-act]');
+    if (!b) return;
+    if (b.dataset.subcat) { subCat = b.dataset.subcat; paint(); }
+    else openSubEditor(subCat, b.dataset.act === 'edit-sub' ? b.closest('[data-key]').dataset.key : null);
+  });
+  bindReorder(list);
+  paint();
+}
 
 function openSubEditor(cat, key) {
   const base = key ? subcat(cat, key) : { key: null, label: '', icon: PICKER_ICONS[0], color: SUBCAT_COLORS[0] };
@@ -204,7 +170,7 @@ function openSubEditor(cat, key) {
         <div class="swatches">${SUBCAT_COLORS.map((c) => `<button type="button" class="swatch" data-color="${c}" style="--c:${c};--ci:${inkOn(c)}" aria-label="Couleur ${c}" aria-pressed="false"></button>`).join('')}</div></div>
       <div class="field"><span class="field-label">Icône</span>
         <div class="icon-grid">${PICKER_ICONS.map((i) => `<button type="button" class="icon-opt" data-icon="${i}" aria-label="Icône ${i}" aria-pressed="false">${icon(i, { size: 20 })}</button>`).join('')}</div></div>
-      ${key && key !== 'other' ? `<button type="button" class="btn btn-danger block" data-act="del">${icon('trash-2', { size: 18 })}Supprimer${count ? ` (${count} élément${count > 1 ? 's' : ''} passeront dans « Autre »)` : ''}</button>` : ''}`,
+      ${key && key !== 'other' ? `<button type="button" class="btn btn-danger block" data-act="del">${icon('trash-2', { size: 18 })}Supprimer</button>` : ''}`,
     foot: `<button type="button" class="btn btn-primary block" data-save>${icon('check', { size: 20, stroke: 2.6 })}Enregistrer</button>`
   });
   const paint = () => {
@@ -231,7 +197,7 @@ function openSubEditor(cat, key) {
     if (e.target.closest('[data-act="del"]')) {
       const ok = await confirmSheet({
         title: `Supprimer « ${base.label} » ?`,
-        message: count ? `${count} élément${count > 1 ? 's' : ''} passeront dans « Autre ».` : 'Aucun élément ne l’utilise.',
+        message: count ? `${plural(count, ['élément passera', 'éléments passeront'])} dans « Autre ».` : 'Aucun élément ne l’utilise.',
         confirm: 'Supprimer', danger: true, icon: 'trash-2'
       });
       if (!ok) return;
@@ -496,25 +462,24 @@ export default {
       <nav class="navbar" aria-label="Navigation">
         <button type="button" class="rbtn glass" data-act="back" aria-label="Retour">${icon('chevron-left', { size: 22, stroke: 2.4 })}</button>
         <span class="navbar-title">Réglages</span>
-        <span style="width:42px"></span>
+        <span class="spacer"></span>
       </nav>
       <div class="vwrap"></div>`;
     navbar = section.querySelector('.navbar');
     wrap = section.querySelector('.vwrap');
 
     section.addEventListener('click', async (e) => {
-      const t = e.target.closest('[data-act], [data-subcat], [data-theme-set], [data-mapstyle], [data-navapp]');
+      const t = e.target.closest('[data-act]');
       if (!t) return;
-      if (t.dataset.subcat) { subCat = t.dataset.subcat; render(); return; }
-      if (t.dataset.mapstyle) { await setPref('mapStyle', t.dataset.mapstyle); return; }
-      if (t.dataset.navapp) { await setPref('navApp', t.dataset.navapp); return; }
-      if (t.dataset.themeSet) { settingsHooks.setTheme?.(t.dataset.themeSet); render(); return; }
       switch (t.dataset.act) {
         case 'back': back('#/lieux'); break;
         case 'export': doExport(); break;
         case 'import': wrap.querySelector('[data-r="file"]').click(); break;
-        case 'edit-sub': openSubEditor(subCat, t.dataset.key); break;
-        case 'add-sub': openSubEditor(subCat, null); break;
+        case 'theme': pick('Thème', THEMES, settingsHooks.getTheme(), (v) => { settingsHooks.setTheme?.(v); render(); }); break;
+        case 'map': pick('Carte', MAPS, mapStyle(), (v) => setPref('mapStyle', v)); break;
+        case 'nav': pick('Itinéraire', NAVS, navApp(), (v) => setPref('navApp', v)); break;
+        case 'subcats': openSubcats(); break;
+        case 'about': openAbout(); break;
         case 'logout': doLogout(); break;
         case 'pseudo': choosePseudo(); break;
         case 'invite': shareInvite(); break;
@@ -548,9 +513,5 @@ export default {
     onScroll();
     refreshLegacy();
   },
-  refresh() {
-    // Ne pas reconstruire pendant une saisie.
-    if (section.contains(document.activeElement) && document.activeElement.matches('input')) return;
-    render();
-  }
+  refresh() { render(); }
 };

@@ -25,7 +25,7 @@ export async function openSend(recoId) {
   const picked = new Set();
   const s = openSheet({
     title: 'Envoyer à…',
-    body: `<div class="who-chips ink"></div><div class="xcard flat">${itemCard(reco)}</div>
+    body: `<div class="who-chips ink"></div><div class="item-line">${itemCard(reco)}</div>
       <textarea class="textarea" rows="3" maxlength="${TEXT_MAX}" placeholder="Ajoute un mot…" aria-label="Un mot"></textarea>`,
     foot: '<button type="button" class="btn btn-primary" data-ok></button>',
     onClose: () => off()

@@ -290,9 +290,10 @@ export function optionsFor(tab, key) {
 /* ——— Filtres actifs ——— */
 
 /* Le badge compte les critères qui restreignent les résultats, sauf ceux qui
-   ont leur propre commande déjà visible : le type et, segmenté, le statut. */
-export function activeCount(tab, st = getFilters(tab)) {
-  let n = 0;
+   ont leur propre commande déjà visible : le type et, segmenté, le statut.
+   La zone ne compte que si la carte en a une (ctx.bounds). */
+export function activeCount(tab, st = getFilters(tab), ctx = {}) {
+  let n = st.zone && ctx.bounds ? 1 : 0;
   for (const key of TAB_CRITERIA[tab]) {
     if (key === 'type' || (key === 'statuses' && hasStatusSegment(tab) && segmentOf(st) !== null)) continue;
     if (key === 'fav') n += st.fav ? 1 : 0;
@@ -312,7 +313,7 @@ export function segmentOf(st) {
 }
 
 /* Puces retirables sous l'en-tête (les sous-catégories ont déjà leur rangée). */
-export function activeChips(tab, st = getFilters(tab)) {
+export function activeChips(tab, st = getFilters(tab), ctx = {}) {
   const chips = [];
   for (const id of st.persons) {
     const p = getPerson(id);
@@ -325,12 +326,13 @@ export function activeChips(tab, st = getFilters(tab)) {
   for (const p of st.platforms) chips.push({ key: 'platforms', value: p, label: p, icon: 'tv' });
   if (st.fav) chips.push({ key: 'fav', value: true, label: 'Favoris', icon: 'star' });
   if (st.minRating) chips.push({ key: 'minRating', value: st.minRating, label: `${st.minRating}+`, icon: 'star' });
+  if (st.zone && ctx.bounds) chips.push({ key: 'zone', value: true, label: 'Zone de la carte', icon: 'map' });
   return chips;
 }
 
 export function removeChip(tab, chip) {
   const st = getFilters(tab);
-  if (chip.key === 'fav') setFilters(tab, { fav: false });
+  if (chip.key === 'fav' || chip.key === 'zone') setFilters(tab, { [chip.key]: false });
   else if (chip.key === 'minRating') setFilters(tab, { minRating: 0 });
   else setFilters(tab, { [chip.key]: st[chip.key].filter((v) => v !== chip.value) });
 }

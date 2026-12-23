@@ -1,14 +1,14 @@
 /* En-tête commun aux onglets Lieux, Films & séries et Livres & podcasts :
-   grand titre, boutons ronds (recherche, filtres, réglages), rangée de puces
-   (types s'il y en a plusieurs, puis sous-catégories), contrôle segmenté,
-   puces des filtres actifs, et barre compacte quand le titre sort de l'écran.
+   grand titre, recherche, filtres et réglages, rangée de puces (types s'il y en
+   a plusieurs, puis sous-catégories), onglets de texte et tri, puces des filtres
+   actifs, et barre compacte quand le titre sort de l'écran.
    L'en-tête n'est jamais reconstruit : seules ses parties dynamiques sont
    synchronisées (le clavier reste ouvert). */
 import { icon } from '../components/icons.js';
-import { subBubble } from '../components/reco-card.js';
 import { avatar } from '../components/person-avatar.js';
 import { openFilterSheet } from '../components/filter-sheet.js';
 import { actionSheet } from '../components/bottom-sheet.js';
+import { textTabs, syncTabs } from '../components/text-tabs.js';
 import { toast } from '../components/toast.js';
 import {
   getFilters, setFilters, toggleValue, activeCount, activeChips, removeChip, resetFilters, recosIn, hasTypes,
@@ -17,14 +17,12 @@ import {
 import { subcats } from '../store/settings.js';
 import { getPosition, geoErrorMessage } from '../services/geo.js';
 import { CATS_OF, CATEGORIES, SORTS, TEXT_DEBOUNCE } from '../config.js';
-import { esc, inkOn, debounce, plural } from '../utils.js';
+import { esc, debounce } from '../utils.js';
 import { go } from '../router.js';
 
-export function sortLabel(key) {
-  return (SORTS.find((s) => s.key === key) || SORTS[0]).label;
-}
+const sortLabel = (key) => (SORTS.find((s) => s.key === key) || SORTS[0]).label;
 
-export async function openSortMenu(tab, getCtx) {
+async function openSortMenu(tab, getCtx) {
   const st = getFilters(tab);
   const v = await actionSheet({
     title: 'Trier par',
@@ -37,21 +35,7 @@ export async function openSortMenu(tab, getCtx) {
   setFilters(tab, { sort: v });
 }
 
-/* « 12 lieux · Plus récent ⌄ » */
-export function listMeta(tab, items, extra = '') {
-  const st = getFilters(tab);
-  const kinds = new Set(items.map((r) => r.category));
-  const { noun } = kinds.size === 1 ? CATEGORIES[[...kinds][0]] : labelsOf(tab, st);
-  return `<div class="list-meta">
-    <span class="count">${esc(plural(items.length, noun))}</span>
-    ${extra}
-    <button type="button" class="sort-btn" data-act="sort" aria-label="Trier : ${esc(sortLabel(st.sort))}">
-      ${icon('arrow-down-up', { size: 14, stroke: 2.4 })}${esc(sortLabel(st.sort))}${icon('chevron-down', { size: 14, stroke: 2.4 })}
-    </button>
-  </div>`;
-}
-
-/* Contrôle « À voir / Vu / Tout », avec le nombre de titres ; ses libellés
+/* Onglets « À voir / Vu / Tout », avec le nombre de titres ; leurs libellés
    suivent la catégorie affichée. */
 export const statusSegment = (tab) => ({
   label: 'Statut',
@@ -74,25 +58,25 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     <div class="title-row">
       <h1 class="large-title" style="--em:${titleEm}">${esc(title)}</h1>
       <div class="head-actions">
-        <button type="button" class="rbtn" data-act="search" aria-label="Rechercher">${icon('search')}</button>
-        <button type="button" class="rbtn" data-act="filters" aria-label="Filtres">${icon('sliders-horizontal')}<span class="badge" hidden></span></button>
-        <button type="button" class="rbtn" data-act="settings" aria-label="Réglages">${icon('settings')}</button>
+        <button type="button" class="rbtn bare" data-act="search" aria-label="Rechercher">${icon('search')}</button>
+        <button type="button" class="rbtn bare" data-act="filters" aria-label="Filtres">${icon('sliders-horizontal')}<span class="badge" hidden></span></button>
+        <button type="button" class="rbtn bare" data-act="settings" aria-label="Réglages">${icon('settings')}</button>
       </div>
     </div>
     <div class="search-row">
       <label class="search-field">
         ${icon('search', { size: 18 })}
-        <input type="search" placeholder="Rechercher dans ${esc(title.toLowerCase())}" aria-label="Rechercher"
+        <input type="search" placeholder="Rechercher" aria-label="Rechercher dans ${esc(title.toLowerCase())}"
           enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button type="button" class="search-clear" data-act="clear" aria-label="Effacer la recherche" hidden>${icon('x', { size: 16, stroke: 2.6 })}</button>
       </label>
       <button type="button" class="text-btn" data-act="search-cancel">Annuler</button>
     </div>
-    <div class="chip-row" role="toolbar" aria-label="${hasTypes(tab) ? 'Types et genres' : 'Sous-catégories'}"></div>
-    ${segment ? `<div class="seg" role="group" aria-label="${esc(segment.label)}" style="--n:${segment.items.length}">
-      <span class="seg-thumb" aria-hidden="true"></span>
-      ${segment.items.map((it) => `<button type="button" data-seg="${it.key}" aria-pressed="false">${it.icon ? icon(it.icon, { size: 16 }) : ''}<span class="lab">${esc(it.label)}</span><span class="n"></span></button>`).join('')}
-    </div>` : ''}
+    <div class="slide chip-row" role="toolbar" aria-label="${hasTypes(tab) ? 'Types et genres' : 'Sous-catégories'}"></div>
+    <div class="tabs-row">
+      ${textTabs(segment.label, segment.items, { attr: 'seg' })}
+      <button type="button" class="rbtn bare sort" data-act="sort">${icon('arrow-down-up', { size: 19 })}</button>
+    </div>
     <div class="active-row" hidden></div>`;
   wrap.prepend(head);
 
@@ -101,13 +85,14 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
   topbar.innerHTML = `
     <span class="spacer"></span>
     <span class="topbar-title">${esc(title)}</span>
-    <button type="button" class="rbtn sm" data-act="filters" aria-label="Filtres">${icon('sliders-horizontal')}<span class="badge" hidden></span></button>`;
+    <button type="button" class="rbtn bare" data-act="filters" aria-label="Filtres">${icon('sliders-horizontal')}<span class="badge" hidden></span></button>`;
   section.appendChild(topbar);
 
   const input = head.querySelector('input');
   const clearBtn = head.querySelector('[data-act="clear"]');
   const chipRow = head.querySelector('.chip-row');
-  const seg = head.querySelector('.seg');
+  const tabsRow = head.querySelector('.tabs-row');
+  const sortBtn = head.querySelector('.sort');
   const activeRow = head.querySelector('.active-row');
   let chipSig = null;
 
@@ -140,7 +125,7 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     }
     if (el.dataset.seg) { segment.set(el.dataset.seg); return; }
     if (el.dataset.chip !== undefined) {
-      const chips = activeChips(tab);
+      const chips = activeChips(tab, getFilters(tab), getCtx());
       if (el.dataset.chip === 'all') resetFilters(tab);
       else removeChip(tab, chips[Number(el.dataset.chip)]);
       return;
@@ -191,19 +176,15 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     const cat = hasTypes(tab) ? st.type : cats[0];
     const used = new Set(pool.filter((r) => r.category === cat).map((r) => r.subcategory));
     const list = cat ? subcats(cat).filter((s) => used.has(s.key) || st.subcats.includes(s.key)) : [];
-    const sig = cat + list.map((s) => s.key + s.label + s.color + s.icon).join('|');
+    const sig = cat + list.map((s) => s.key + s.label).join('|');
     if (sig !== chipSig) {
       chipSig = sig;
       const left = chipRow.scrollLeft;
       chipRow.innerHTML = `
-        <button type="button" class="chip plain" data-sub="*" aria-pressed="false">Tous</button>
-        ${hasTypes(tab) ? cats.map((c) => `
-          <button type="button" class="chip type" data-type="${c}" aria-pressed="false">${icon(CATEGORIES[c].icon, { size: 17 })}<span>${esc(CATEGORIES[c].label)}</span></button>`).join('')
+        <button type="button" class="chip" data-sub="*" aria-pressed="false">Tous</button>
+        ${hasTypes(tab) ? cats.map((c) => `<button type="button" class="chip" data-type="${c}" aria-pressed="false">${esc(CATEGORIES[c].label)}</button>`).join('')
           + (list.length ? '<span class="chip-sep" aria-hidden="true"></span>' : '') : ''}
-        ${list.map((s) => `
-          <button type="button" class="chip" data-sub="${esc(s.key)}" aria-pressed="false" style="--chip-c:${s.color};--chip-ink:${inkOn(s.color, { text: true })}">
-            ${subBubble(s, 28, 15)}<span>${esc(s.label)}</span>
-          </button>`).join('')}`;
+        ${list.map((s) => `<button type="button" class="chip" data-sub="${esc(s.key)}" aria-pressed="false">${esc(s.label)}</button>`).join('')}`;
       chipRow.scrollLeft = left;
     }
     chipRow.querySelectorAll('[data-sub], [data-type]').forEach((b) => {
@@ -214,24 +195,14 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     });
   }
 
-  function renderSeg(st) {
-    if (!seg) return;
-    const cur = segment.get(st);
-    const idx = segment.items.findIndex((it) => it.key === cur);
-    seg.style.setProperty('--i', String(Math.max(0, idx)));
-    seg.classList.toggle('none', idx < 0);
-    const counts = segment.counts ? segment.counts() : null;
-    const labels = segment.labels ? segment.labels(st) : null;
-    seg.querySelectorAll('[data-seg]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.seg === cur));
-      if (labels) b.querySelector('.lab').textContent = labels[b.dataset.seg];
-      const n = b.querySelector('.n');
-      n.textContent = counts && counts[b.dataset.seg] != null ? String(counts[b.dataset.seg]) : '';
-    });
+  function renderTabs(st) {
+    syncTabs(tabsRow, 'seg', segment.get(st), { labels: segment.labels?.(st), counts: segment.counts?.() });
+    sortBtn.setAttribute('aria-label', `Trier : ${sortLabel(st.sort)}`);
+    sortBtn.classList.toggle('on', sortLabel(st.sort) !== SORTS[0].label);
   }
 
   function renderActive() {
-    const chips = activeChips(tab);
+    const chips = activeChips(tab, getFilters(tab), getCtx());
     activeRow.hidden = !chips.length;
     activeRow.innerHTML = chips.map((c, i) => `
       <button type="button" class="fchip" data-chip="${i}" aria-label="Retirer le filtre ${esc(c.label)}">
@@ -245,13 +216,14 @@ export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx
     const pool = recosIn(tab);
     const empty = pool.length === 0;
     chipRow.hidden = empty;
-    if (seg) seg.hidden = empty && !segment.alwaysShow;
+    tabsRow.hidden = empty && !segment.alwaysShow;
+    sortBtn.hidden = empty;
     head.querySelector('[data-act="search"]').hidden = empty;
     head.querySelector('[data-act="filters"]').hidden = empty;
     if (!empty) renderChips(pool, st);
-    renderSeg(st);
+    renderTabs(st);
     renderActive();
-    const n = activeCount(tab, st);
+    const n = activeCount(tab, st, getCtx());
     section.querySelectorAll('[data-act="filters"] .badge').forEach((b) => { b.hidden = !n; b.textContent = String(n); });
     head.querySelector('[data-act="search"]').classList.toggle('on', Boolean(st.q));
     if (st.q && document.activeElement !== input) {

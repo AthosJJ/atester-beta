@@ -4,6 +4,7 @@
 import { icon } from '../components/icons.js';
 import { avatar, personChip } from '../components/person-avatar.js';
 import { recoRow } from '../components/reco-card.js';
+import { textTabs, syncTabs } from '../components/text-tabs.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.js';
 import { openSheet, actionSheet, confirmSheet, promptSheet } from '../components/bottom-sheet.js';
@@ -19,7 +20,7 @@ import { on } from '../store/events.js';
 import { recosByPerson } from '../store/recommendations.js';
 import { sortRecos } from '../store/filters.js';
 import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
-import { esc, inkOn, relDate, fmtNumber, lsGet, lsSet, plural, haptic } from '../utils.js';
+import { esc, inkOn, fmtNumber, lsGet, lsSet, plural, haptic } from '../utils.js';
 import { back, go, replaceRoute } from '../router.js';
 import { talkUrl } from './exchanges.js';
 import { lastPosition } from '../services/geo.js';
@@ -30,7 +31,29 @@ let statusFilter = 'all';
 const hooks = { add: null };
 export const personHooks = hooks;
 
+const STATUSES = [{ key: 'all', label: 'Tout' }, { key: 'todo', label: 'À tester' }, { key: 'done', label: 'Testé' }];
+
 function folded(cat) { return Boolean(lsGet('fold:' + cat)); }
+
+/* Une section repliable par catégorie qui a quelque chose à montrer. */
+function folds(all) {
+  const shown = sortRecos(all.filter((r) => statusFilter === 'all' || r.status === statusFilter), 'recent');
+  const position = lastPosition();
+  return CATEGORY_KEYS.map((cat) => {
+    const items = shown.filter((r) => r.category === cat);
+    if (!items.length) return '';
+    const closed = folded(cat);
+    return `
+      <section class="fold${closed ? ' closed' : ''}" data-fold="${cat}">
+        <button type="button" class="fold-head" data-act="fold" data-cat="${cat}" aria-expanded="${!closed}">
+          <h3>${esc(CATEGORIES[cat].label)}</h3>
+          <span class="n">${items.length}</span>
+          <span class="chev-i">${icon('chevron-down', { size: 18 })}</span>
+        </button>
+        <div class="fold-body"><div class="list">${items.map((r, i) => recoRow(r, { i, position, who: false })).join('')}</div></div>
+      </section>`;
+  }).join('') || '<div class="empty"><p>Rien avec ce filtre.</p></div>';
+}
 
 function render() {
   const p = getPerson(personId);
@@ -42,31 +65,7 @@ function render() {
   const s = personStats(p.id);
   const pseudo = (contactFor(p.id) || askedFor(p.id))?.pseudo;
   const all = recosByPerson(p.id);
-  const shown = sortRecos(all.filter((r) => statusFilter === 'all' || r.status === statusFilter), 'recent');
   navbar.querySelector('.navbar-title').textContent = p.name;
-  const segIdx = { all: 0, todo: 1, done: 2 }[statusFilter];
-  const pos = lastPosition();
-
-  const sections = CATEGORY_KEYS.map((cat) => {
-    const items = shown.filter((r) => r.category === cat);
-    const total = all.filter((r) => r.category === cat).length;
-    if (!total) return '';
-    const closed = folded(cat);
-    return `
-      <section class="fold${closed ? ' closed' : ''}" data-fold="${cat}">
-        <button type="button" class="fold-head" data-act="fold" data-cat="${cat}" aria-expanded="${!closed}">
-          <span class="bubble soft" style="--c:var(--accent)">${icon(CATEGORIES[cat].icon, { size: 18 })}</span>
-          <h3>${esc(CATEGORIES[cat].label)}</h3>
-          <span class="n">${items.length}${items.length !== total ? ` / ${total}` : ''}</span>
-          <span class="chev-i">${icon('chevron-down', { size: 18 })}</span>
-        </button>
-        <div class="fold-body">
-          ${items.length
-            ? `<div class="list">${items.map((r, i) => recoRow(r, { i, position: pos })).join('')}</div>`
-            : '<p class="hint" style="margin:0 8px 8px">Rien avec ce filtre.</p>'}
-        </div>
-      </section>`;
-  }).join('');
 
   wrap.innerHTML = `
     <header class="phero">
@@ -75,7 +74,6 @@ function render() {
       </button>
       <h1>${esc(p.name)}</h1>
       ${pseudo ? `<p class="since">@${esc(pseudo)}</p>` : ''}
-      <p class="since">${s.last ? `Dernière recommandation ${esc(relDate(s.last))}` : 'Aucune recommandation pour l’instant'}</p>
     </header>
     <div class="stats">
       <div class="stat"><b>${s.total}</b><span>recommandation${s.total > 1 ? 's' : ''}</span></div>
@@ -83,14 +81,9 @@ function render() {
       <div class="stat"><b>${s.avg != null ? fmtNumber(s.avg) : '–'}</b><span>note moyenne</span></div>
     </div>
     <button type="button" class="ract" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
-    ${all.length ? `
-    <div class="seg" role="group" aria-label="Statut" style="--n:3;--i:${segIdx};margin-top:14px">
-      <span class="seg-thumb" aria-hidden="true"></span>
-      <button type="button" data-status="all" aria-pressed="${statusFilter === 'all'}">Tout</button>
-      <button type="button" data-status="todo" aria-pressed="${statusFilter === 'todo'}">À tester</button>
-      <button type="button" data-status="done" aria-pressed="${statusFilter === 'done'}">Testé</button>
-    </div>` : ''}
-    ${sections || `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
+    ${all.length
+      ? textTabs('Statut', STATUSES, { attr: 'status', current: statusFilter }) + `<div class="folds">${folds(all)}</div>`
+      : `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
 }
 
 /* Photo et couleur : choisir (photothèque ou appareil photo), recadrer,
@@ -260,7 +253,12 @@ export default {
       const b = e.target.closest('[data-act], [data-status]');
       if (!b) return;
       const p = getPerson(personId);
-      if (b.dataset.status) { statusFilter = b.dataset.status; render(); return; }
+      if (b.dataset.status) {
+        statusFilter = b.dataset.status;
+        syncTabs(wrap, 'status', statusFilter);
+        wrap.querySelector('.folds').innerHTML = folds(recosByPerson(personId));
+        return;
+      }
       switch (b.dataset.act) {
         case 'back': back('#/personnes'); break;
         case 'more': if (p) more(p); break;
