@@ -1,0 +1,690 @@
+/* Look « Atéceté » : l'habillage de la charte graphique, au choix dans les réglages
+   (« Nouveau design »). Tout est préfixé par :root[data-look="atecete"] : sans cet
+   attribut, rien ici ne s'applique et l'app garde son look classique.
+   Il change la peau, pas les habitudes : ni écran, ni geste, ni texte.
+   Pour le retirer : supprimer ce fichier, vendor/fonts, icons/atecete et le réglage. */
+
+@font-face {
+  font-family: "Bagel Fat One";
+  src: url("../vendor/fonts/bagel-fat-one.woff2") format("woff2");
+  font-weight: 400 900;                    /* une seule graisse : jamais de faux gras */
+  font-display: swap;
+  unicode-range: U+0000-2025, U+2027-FFFF; /* sauf « … », dessiné à mi-hauteur : celui de Gabarito */
+}
+@font-face {
+  font-family: "Gabarito";
+  src: url("../vendor/fonts/gabarito.woff2") format("woff2");
+  font-weight: 400 900; font-display: swap;
+}
+
+/* ════════ Jetons ════════ */
+:root[data-look="atecete"] {
+  /* La charte : une encre, un point, quatre pastels */
+  --encre: #3A0B26;       /* aubergine : textes, boutons */
+  --tomate: #FF3D2E;      /* le point, et rien que le point : toujours un rond */
+  --vif: #FFC3DA;         /* le pastel de l'écran (grenadine, dragée, pistache ou beurre) */
+  --clair: #FFEAF2;       /* le même, coupé à l'eau : le fond */
+  --pan: var(--vif);      /* panneaux, citations, bandeaux */
+  --champ: #FFFFFF;       /* champs et boutons clairs posés sur --pan */
+  --bar: var(--bg);       /* barre d'état (js/app.js) */
+
+  --font-ui: "Gabarito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-title: "Bagel Fat One", "Gabarito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --accent: var(--encre);
+  --accent-strong: var(--encre);
+  --accent-ink: var(--encre);
+  --on-accent: #FFFFFF;
+  --accent-soft: var(--vif);
+  --accent-soft-2: var(--vif);
+  --accent-grad: var(--encre);
+
+  --bg: var(--clair);
+  --bg-2: #FFFFFF;
+  --bg-3: rgba(58, 11, 38, 0.18);
+  --card: #FFFFFF;
+  --card-2: #FFFFFF;
+  --ink: var(--encre);
+  --ink-2: var(--encre);
+  --muted: #6B4A5C;       /* 4,9:1 au moins, sur le plus sombre des pastels */
+  --faint: rgba(58, 11, 38, 0.42);
+  --line: rgba(58, 11, 38, 0.12);
+  --line-2: rgba(58, 11, 38, 0.18);
+  --glass: var(--card);
+  --glass-strong: var(--card);
+  --scrim: rgba(58, 11, 38, 0.5);
+
+  --pin-ring: #FFFFFF;
+  --pin-shadow: 0 0 0 0 transparent;
+  --pin-lift: 0 0 0 0 transparent;
+  --cluster-shadow: none;
+
+  --ok: var(--encre);
+  --ok-fill: var(--encre);
+  --on-ok: #FFFFFF;
+  --ok-soft: var(--vif);
+  --ok-ink: var(--encre);
+  --warn-soft: #FFE08A;
+  --warn-ink: var(--encre);
+  --danger: #A80F38;      /* seul rouge hors du point : ce qui efface */
+  --danger-soft: #FFFFFF;
+  --star: var(--ink);     /* l'étoile de l'image du bilan ; à l'écran, la note est en points */
+  --fav: var(--encre);
+  --info: #6B4A5C;
+  --toast-act: #FFC3DA;
+
+  --shadow-1: 0 0 0 0 transparent;
+  --shadow-2: 0 0 0 0 transparent;
+  --shadow-3: 0 0 0 0 transparent;
+  --shadow-chip: 0 0 0 0 transparent;
+  --shadow-accent: 0 0 0 0 transparent;
+  --ring: 0 0 0 3px var(--ink);
+
+  --r-xs: 12px;
+  --r-sm: 16px;
+  --r-md: 24px;
+  --r-lg: 30px;
+  --r-xl: 40px;
+  --tabbar-h: 68px;
+}
+
+/* Un écran, un fond : le pastel suit ce qu'on montre. */
+:root[data-look="atecete"]:is(:has(#view-ecrans:not([hidden])), :has(#view-reco[data-cat="screen"]:not([hidden]))) { --vif: #A9D4FF; --clair: #E4F1FF; }
+:root[data-look="atecete"]:is(:has(#view-podcasts:not([hidden])), :has(#view-reco[data-cat="book"]:not([hidden]))) { --vif: #CDE98A; --clair: #EAF6D0; }
+:root[data-look="atecete"]:is(:has(#view-podcasts:not([hidden]) [data-type="podcast"].on), :has(#view-reco[data-cat="podcast"]:not([hidden]))) { --vif: #FFE08A; --clair: #FFF4D1; }
+/* Personnes, échanges, bilan, réglages : du blanc, et des fiches grenadine claire. */
+:root[data-look="atecete"][data-scheme="light"]:has(:is(#view-personnes, #view-personne, #view-echanges, #view-echange, #view-bilan, #view-reglages):not([hidden])) {
+  --clair: #FFFFFF; --card: #FFEAF2; --card-2: #FFEAF2; --bg-2: #FFEAF2;
+}
+:root[data-look="atecete"][data-scheme="light"]:has(#view-reco:not([hidden])) { --bar: var(--vif); }
+:root[data-look="atecete"][data-scheme="dark"]:has(#view-reco:not([hidden])) { --bar: #3A0B26; }
+
+/* Aucun écran encore affiché : démarrage et connexion, sur la grenadine. */
+:root[data-look="atecete"][data-scheme="light"]:not(:has(.view:not([hidden]))) { --clair: #FFC3DA; }
+
+/* La nuit part de l'aubergine ; le point, lui, ne change pas. */
+:root[data-look="atecete"][data-scheme="dark"] {
+  --pan: #3A0B26;
+  --champ: #5A1F3F;
+  --bar: var(--bg);
+
+  --accent: var(--vif);
+  --accent-strong: var(--vif);
+  --accent-ink: #FFEAF2;
+  --on-accent: var(--encre);
+  --accent-soft: #6A2A4C;
+  --accent-soft-2: #6A2A4C;
+  --accent-grad: var(--vif);
+
+  --bg: #24061A;
+  --bg-2: #4A1732;
+  --bg-3: rgba(255, 234, 242, 0.24);
+  --card: #4A1732;
+  --card-2: #4A1732;
+  --ink: #FFEAF2;
+  --ink-2: #FFEAF2;
+  --muted: #D9B4C6;
+  --faint: rgba(255, 234, 242, 0.45);
+  --line: rgba(255, 234, 242, 0.12);
+  --line-2: rgba(255, 234, 242, 0.2);
+  --scrim: rgba(18, 2, 12, 0.66);
+
+  --ok: var(--vif);
+  --ok-fill: var(--vif);
+  --on-ok: var(--encre);
+  --ok-soft: #6A2A4C;
+  --ok-ink: #FFEAF2;
+  --warn-soft: #6A2A4C;
+  --warn-ink: #FFE08A;
+  --danger: #FF9DB4;
+  --danger-soft: #5A1F3F;
+  --fav: #FFEAF2;
+  --info: #7A2E55;
+  --toast-act: #8A1F4C;
+}
+
+/* ════════ Base ════════ */
+:root[data-look="atecete"] body { letter-spacing: 0; }
+:root[data-look="atecete"] svg.i { stroke-width: 2.3; }
+:root[data-look="atecete"] :focus-visible { outline-color: var(--ink); }
+
+/* Le é tomate, la tête d'une reco testée : il remplace la coche. */
+:root[data-look="atecete"] :is(.row-end .seen, .status.done .i, .tile-seen .i, .check-disc .i, .splash-logo svg, .login-mark .i, .toast .t-ico.ok .i, .picked .ok .i) > * { display: none; }
+:root[data-look="atecete"] :is(.status.done .i, .tile-seen .i, .check-disc .i, .toast .t-ico.ok .i, .picked .ok .i) {
+  background: url("../icons/atecete/e.svg") center / contain no-repeat;
+}
+
+/* ════════ Démarrage et connexion ════════ */
+:root[data-look="atecete"] .splash { background: #FFC3DA; }
+:root[data-look="atecete"][data-scheme="dark"] .splash { background: #24061A; }
+:root[data-look="atecete"] :is(.splash-logo, .login-mark) {
+  position: relative;
+  aspect-ratio: 562 / 828; height: auto;
+  border-radius: 0;
+  background: url("../icons/atecete/logo-trois-lignes.svg") center / contain no-repeat;
+  box-shadow: none;
+}
+:root[data-look="atecete"] .splash-logo { width: min(64vw, 260px); animation: none; }
+:root[data-look="atecete"] .login-mark { width: 150px; margin-bottom: 22px; }
+:root[data-look="atecete"][data-scheme="dark"] :is(.splash-logo, .login-mark) { background-image: url("../icons/atecete/logo-trois-lignes-nuit.svg"); }
+/* Le point du logo : il saute pendant que les recos arrivent. */
+:root[data-look="atecete"] :is(.splash-logo, .login-mark)::after {
+  content: "";
+  position: absolute; right: 0; bottom: 0;
+  width: 35.59%; aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tomate);
+}
+:root[data-look="atecete"] .splash-logo::after { animation: ateSaut 1s cubic-bezier(.3, 0, .3, 1) infinite; }
+@keyframes ateSaut { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-34%); } }
+
+:root[data-look="atecete"] .login { padding-top: calc(var(--sat) + 34px); }
+/* Le logo dit déjà le nom ; le titre reste là pour les lecteurs d'écran. */
+:root[data-look="atecete"] #login .login-title {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+:root[data-look="atecete"] .login-sub { margin: 0 8px 22px; font-size: 18px; font-weight: 500; color: var(--ink); text-wrap: balance; }
+:root[data-look="atecete"] .login-title { font-size: 32px; font-weight: 400; }
+:root[data-look="atecete"] .login-note { background: var(--champ); color: var(--ink); }
+
+/* ════════ En-têtes ════════ */
+:root[data-look="atecete"] :is(.large-title, .sheet-title, .dtitle, .phero h1, .settings-title, .empty h3, .preview h3, .done-hero h3, .period h2, .stat b, .fold-head h3) {
+  font-family: var(--font-title); font-weight: 400; letter-spacing: 0;
+}
+/* Bagel tient dans les mêmes largeurs (--em) : les trois boutons sont ici des ronds pleins. */
+:root[data-look="atecete"] .large-title { font-size: min(44px, calc((100vw - 188px) / var(--em, 5))); line-height: 1.2; }
+:root[data-look="atecete"] .title-row { min-height: 56px; }
+:root[data-look="atecete"] .head-actions { margin-right: -2px; }
+/* Des ronds de 40 px, à toucher sur 44. */
+:root[data-look="atecete"] .head-actions .rbtn { padding: 2px; background: var(--card) content-box; color: var(--ink); }
+:root[data-look="atecete"] .head-actions .rbtn.on { background: var(--accent-strong) content-box; color: var(--on-accent); }
+:root[data-look="atecete"] .rbtn.on { background: var(--accent-strong); color: var(--on-accent); }
+:root[data-look="atecete"] .rbtn.glass {
+  background: var(--card);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* La pastille : quelqu'un t'a écrit. */
+:root[data-look="atecete"] .badge, :root[data-look="atecete"] .xline .badge { background: var(--tomate); color: var(--encre); font: 600 12px/19px var(--font-ui); box-shadow: 0 0 0 2px var(--bg); }
+:root[data-look="atecete"] .rbtn.bare .badge { top: -2px; right: -2px; }
+:root[data-look="atecete"] .tabbar .badge { box-shadow: 0 0 0 2px var(--card); }
+:root[data-look="atecete"] .xline .badge { box-shadow: none; }
+:root[data-look="atecete"] .news-dot { width: 11px; height: 11px; background: var(--tomate); }
+
+:root[data-look="atecete"] .search-field { height: 48px; padding-left: 18px; background: var(--bg-2); }
+:root[data-look="atecete"] .text-btn { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+:root[data-look="atecete"] :is(.topbar, .navbar.solid) {
+  background: var(--bg);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 0; box-shadow: none;
+}
+:root[data-look="atecete"] #view-reco .navbar.solid { background: var(--bar); }
+:root[data-look="atecete"] :is(.topbar-title, .navbar-title, .conv-who) { font: 400 21px/1.2 var(--font-title); }
+
+/* ════════ Filtres et onglets de texte ════════ */
+:root[data-look="atecete"] :is(.chip, .chip-row .chip, .fsec .chip) {
+  height: 42px;
+  padding: 0 17px;
+  background: var(--card); color: var(--ink);
+  font-size: 16px; font-weight: 600;
+}
+:root[data-look="atecete"] :is(.chip.on, .chip-row .chip.on, .fsec .chip.on) { background: var(--accent-strong); color: var(--on-accent); box-shadow: none; }
+:root[data-look="atecete"] .chip .count { font-weight: 400; }
+:root[data-look="atecete"] .subs .chip { padding-left: 6px; }
+:root[data-look="atecete"] .chip .bubble { width: 30px !important; height: 30px !important; }
+:root[data-look="atecete"] .chip.on .bubble { background: var(--vif) !important; color: var(--encre) !important; }
+:root[data-look="atecete"] .chip-sep { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+:root[data-look="atecete"] .fchip { height: 36px; padding-left: 14px; background: var(--accent-strong); color: var(--on-accent); font-size: 15px; }
+:root[data-look="atecete"] .fchip .x { background: none; }
+:root[data-look="atecete"] .fchip.clear-all { background: none; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* Le point se pose sous l'onglet choisi. */
+:root[data-look="atecete"] .tabs button { font-size: 18px; font-weight: 600; }
+:root[data-look="atecete"] .tabs.tight button { font-size: 17px; }
+:root[data-look="atecete"] .tabs.thin button { font-size: 16px; }
+:root[data-look="atecete"] .tabs .n { font-size: 15px; }
+:root[data-look="atecete"] .tabs button::after {
+  left: calc(50% - 5px); right: auto; bottom: -3px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--tomate);
+  transform: scale(0);
+  transition: transform .45s var(--spring);
+}
+:root[data-look="atecete"] .tabs button[aria-pressed="true"]::after { transform: none; }
+:root[data-look="atecete"] .tabs-row { margin-bottom: 16px; }
+
+/* ════════ Couleurs choisies (sous-catégories, personnes), passées en pastel ════════ */
+:root[data-look="atecete"] :is(.bubble, .avatar, .ph) { background: color-mix(in srgb, var(--c, #FFC3DA) 34%, #FFFFFF); color: var(--encre); }
+@supports (color: oklch(from red 0.87 min(c, 0.085) h)) {
+  :root[data-look="atecete"] :is(.bubble, .avatar, .ph) { background: oklch(from var(--c, #FFC3DA) 0.87 min(c, 0.085) h); }
+}
+:root[data-look="atecete"] .ph { font-weight: 400; }
+/* Sur un panneau coloré, elles sont cerclées de blanc. */
+:root[data-look="atecete"] :is(.sheet .srow, .item-line, .hero, .peek, .luck, .picked) .bubble, :root[data-look="atecete"] :is(.face, .avatar-edit) .avatar { box-shadow: 0 0 0 4px #FFFFFF; }
+:root[data-look="atecete"] .peek-who .avatar { box-shadow: 0 0 0 3px #FFFFFF; }
+:root[data-look="atecete"] .fchip .avatar { box-shadow: 0 0 0 2px #FFFFFF; }
+
+/* ════════ Listes : des fiches ════════ */
+:root[data-look="atecete"] .list { gap: 10px; }
+:root[data-look="atecete"] .swipe { margin: 0 -6px; border-radius: 30px; overflow: hidden; }
+:root[data-look="atecete"] .card-in:not(.swipe), :root[data-look="atecete"] .list > a.row, :root[data-look="atecete"] .list > .row { margin: 0 -6px; width: auto; }
+:root[data-look="atecete"] .row { gap: 14px; min-height: 78px; padding: 14px; border-radius: 30px; background: var(--card); }
+:root[data-look="atecete"] .swipe > .row { padding-inline: 14px; }
+:root[data-look="atecete"] .swipe-act { padding: 0 24px; font-size: 16px; }
+:root[data-look="atecete"] .swipe-act.right { background: var(--vif); color: var(--encre); }
+:root[data-look="atecete"][data-scheme="dark"] .swipe-act.right { background: #7A2E55; color: var(--ink); }
+:root[data-look="atecete"] .row-title { font-size: 19px; line-height: 1.15; letter-spacing: 0; }
+:root[data-look="atecete"] .row-title > span {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  white-space: normal; overflow-wrap: anywhere;
+}
+:root[data-look="atecete"] .row-sub { font-size: 15px; }
+/* Favori : la même étoile que sur la carte, au coin de la vignette. */
+:root[data-look="atecete"] .row-title .fav {
+  position: absolute; left: 46px; top: calc(50% - 31px);
+  width: 21px; height: 21px; padding: 4px;
+  border-radius: 50%;
+  background: var(--fav); color: var(--card);
+  box-shadow: 0 0 0 2px var(--card);
+}
+:root[data-look="atecete"] .row:is(.is-done, .is-dropped) .row-title span { color: var(--ink); }
+:root[data-look="atecete"] .thumb { width: 58px; height: 58px; border-radius: 16px; }
+:root[data-look="atecete"] .thumb.poster { width: 50px; height: 75px; border-radius: 12px; }
+
+/* Ses mots, sous le titre. Une reco testée n'en a plus besoin. */
+:root[data-look="atecete"] .row.is-todo .row-main[data-mot]::after {
+  content: "«\00A0" attr(data-mot) "\00A0»";
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 16px; line-height: 1.25;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+/* Le prénom est dans le point : pas deux fois sur la même ligne. */
+:root[data-look="atecete"] .row-sub[data-ou] { font-size: 0; }
+:root[data-look="atecete"] .row-sub[data-ou]::after { content: attr(data-ou); font-size: 15px; }
+
+/* Le point : à tester, il porte un prénom ; testé, il devient é. */
+:root[data-look="atecete"] .row[data-qui]::after,
+:root[data-look="atecete"] .tile-poster[data-qui]::after {
+  content: attr(data-qui);
+  flex: none;
+  display: grid; place-items: center;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--tomate); color: var(--encre);
+  font: 400 16px/1 var(--font-title);
+}
+:root[data-look="atecete"] .row[data-qui=""]::after { width: 18px; height: 18px; margin: 0 8px; }
+:root[data-look="atecete"] .row.is-done[data-qui]::after {
+  content: "";
+  border-radius: 0;
+  background: url("../icons/atecete/e.svg") center / auto 44px no-repeat;
+}
+:root[data-look="atecete"] .row.is-done[data-qui=""]::after { width: 34px; height: 48px; margin: 0; }
+:root[data-look="atecete"] .row.is-dropped[data-qui]::after { background: none; color: var(--muted); box-shadow: inset 0 0 0 3px var(--faint); }
+:root[data-look="atecete"] .row-end .seen { display: none; }
+:root[data-look="atecete"] .row-end:not(:has(> :not(.seen))) { display: none; }
+
+/* La note : des points, pas d'étoiles. */
+:root[data-look="atecete"] :is(.score, .stars-inline, .star-btn, .tile-rating) .i > * { display: none; }
+:root[data-look="atecete"] :is(.score, .stars-inline, .star-btn, .tile-rating) .i { border-radius: 50%; background: var(--tomate); }
+:root[data-look="atecete"] .score { gap: 5px; font-size: 17px; font-weight: 600; color: var(--ink); }
+:root[data-look="atecete"] .score .i { width: 13px; height: 13px; }
+:root[data-look="atecete"] .stars-inline { gap: 5px; }
+:root[data-look="atecete"] .stars-inline .i { width: 15px; height: 15px; }
+:root[data-look="atecete"] .stars-inline .i.off { background: none; box-shadow: inset 0 0 0 2.5px currentColor; color: var(--ink); }
+:root[data-look="atecete"] .stars { gap: 10px; }
+:root[data-look="atecete"] .star-btn { width: 48px; height: 48px; border-radius: 50%; }
+:root[data-look="atecete"] .star-btn .i { width: 48px; height: 48px; background: none; box-shadow: inset 0 0 0 5px var(--ink); transition: background .2s, box-shadow .2s; }
+:root[data-look="atecete"] .star-btn.on .i { background: var(--tomate); box-shadow: none; }
+:root[data-look="atecete"] .stars.sm { gap: 8px; }
+:root[data-look="atecete"] .stars.sm .star-btn, :root[data-look="atecete"] .stars.sm .star-btn .i { width: 38px; height: 38px; }
+:root[data-look="atecete"] .stars.sm .star-btn .i { box-shadow: inset 0 0 0 4px var(--ink); }
+:root[data-look="atecete"] .stars.sm .star-btn.on .i { box-shadow: none; }
+
+:root[data-look="atecete"] .status { height: 30px; padding: 0 12px; font-size: 14px; }
+:root[data-look="atecete"] .status:is(.todo, .dropped) { background: var(--accent-soft); color: var(--ink); }
+:root[data-look="atecete"] .status.done { padding-left: 9px; }
+:root[data-look="atecete"] .status.done .i { width: 14px; height: 20px; }
+
+/* ════════ Affiches ════════ */
+:root[data-look="atecete"] .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+:root[data-look="atecete"] .tile-poster { border-radius: 26px; }
+:root[data-look="atecete"] .tile-poster .ph { align-content: center; font: 400 22px/1.1 var(--font-title); padding: 14px 14px 58px; }
+:root[data-look="atecete"] .pick .tile-poster .ph { padding: 14px; }
+:root[data-look="atecete"] .tile-poster[data-qui]::after { position: absolute; right: 8px; bottom: 8px; width: 56px; height: 56px; font-size: 19px; }
+:root[data-look="atecete"] .tile-poster[data-qui=""]::after { display: none; }
+:root[data-look="atecete"] .tile.is-done .tile-poster[data-qui]::after { content: ""; display: grid; background: #FFFFFF url("../icons/atecete/e.svg") center 44% / auto 36px no-repeat; }
+:root[data-look="atecete"] .tile.is-dropped .tile-poster { filter: grayscale(1); opacity: .5; }
+:root[data-look="atecete"] :is(.tile-rating, .tile-fav, .tile-seen) {
+  height: 32px;
+  background: #FFFFFF; color: var(--encre);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  font: 600 16px/1 var(--font-ui);
+}
+:root[data-look="atecete"] .tile-rating { left: 10px; bottom: 10px; padding: 0 11px; }
+:root[data-look="atecete"] .tile-fav { right: 10px; top: 10px; width: 32px; }
+:root[data-look="atecete"] .tile-fav .i { color: var(--encre); fill: var(--encre); }
+:root[data-look="atecete"] .tile.is-done .tile-seen { display: none; }
+:root[data-look="atecete"] .tile-title { font-size: 17px; line-height: 1.15; letter-spacing: 0; }
+:root[data-look="atecete"] .tile-meta { margin-top: 2px; font-size: 15px; }
+/* Le prénom est dans le point : dessous, ce que c'est. */
+:root[data-look="atecete"] .tile-meta[data-fait] { font-size: 0; }
+:root[data-look="atecete"] .tile-meta[data-fait]::after { content: attr(data-fait); font-size: 15px; }
+
+/* Coups de cœur d'un profil */
+:root[data-look="atecete"] .pick .tile-poster, :root[data-look="atecete"] .pick-new { border-radius: 24px; }
+:root[data-look="atecete"] .pick .tile-title { font-size: 16px; }
+:root[data-look="atecete"] .pick-new { background: var(--accent-soft); color: var(--ink); }
+:root[data-look="atecete"] :is(.hearts.mine .i, .loved > .i) { color: var(--ink); }
+:root[data-look="atecete"] .tick { box-shadow: inset 0 0 0 3px var(--ink); }
+
+/* ════════ Personnes ════════
+   Leur rond devient tomate là où il signe une reco. */
+:root[data-look="atecete"] .avatar { font: 400 calc(var(--s, 32px) * .5)/1 var(--font-title); }
+:root[data-look="atecete"] :is(.person-link, .luck .peek-who, .face.on) .avatar { background: var(--tomate); }
+
+/* ════════ États vides ════════ */
+:root[data-look="atecete"] .empty h3 { font-size: 28px; line-height: 1.05; margin-bottom: 10px; text-wrap: balance; }
+:root[data-look="atecete"] .empty p { font-size: 17px; line-height: 1.35; color: var(--ink); }
+:root[data-look="atecete"] .empty-art .bubble { box-shadow: none; }
+:root[data-look="atecete"] .empty-art .b1 { background: var(--tomate); color: var(--encre); }
+
+/* ════════ Boutons ════════ */
+:root[data-look="atecete"] .btn { min-height: 58px; font-size: 18px; letter-spacing: 0; }
+:root[data-look="atecete"] .btn.sm { min-height: 46px; padding: 0 18px; font-size: 16px; }
+:root[data-look="atecete"] .btn-secondary { background: var(--card); color: var(--ink); }
+:root[data-look="atecete"] :is(.btn-soft, .here-btn, .pchip.add) { background: none; color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
+:root[data-look="atecete"] .btn-ghost { background: var(--card); color: var(--ink); }
+:root[data-look="atecete"] .btn-ok { box-shadow: none; }
+/* Pas encore prêt : un anneau, qui se remplit dès qu'il ne manque rien. */
+:root[data-look="atecete"] .btn-primary.is-invalid { opacity: 1; background: none; color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
+:root[data-look="atecete"] .ract { font-size: 15px; color: var(--ink); }
+:root[data-look="atecete"] .ract .rbtn { width: 64px; height: 64px; background: var(--tomate); color: var(--encre); }
+
+/* ════════ Barre d'onglets ════════ */
+:root[data-look="atecete"] .tabbar {
+  grid-template-columns: 1fr 1fr 84px 1fr 1fr;
+  padding: 0 8px;
+  border-radius: 34px;
+  background: var(--card);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 0 0 6px var(--bg), 0 40px 0 12px var(--bg);   /* le fond, autour et dessous : les fiches passent derrière */
+}
+:root[data-look="atecete"]:has(#view-lieux.map-mode:not([hidden])) .tabbar { box-shadow: none; }
+:root[data-look="atecete"] .tab, :root[data-look="atecete"] .tab[aria-current="page"] { color: var(--ink); }
+:root[data-look="atecete"] .tab .i { width: 27px; height: 27px; }
+:root[data-look="atecete"] .tab-blob { top: 11px; width: 56px; height: 46px; background: var(--vif); }
+:root[data-look="atecete"][data-scheme="dark"] .tab-blob { background: #7A2E55; }
+/* Le bouton + est le point : aussi gros qu'il le mérite. */
+:root[data-look="atecete"] .fab {
+  width: 78px; height: 78px;
+  margin-top: -20px;
+  background: var(--tomate); color: var(--encre);
+  box-shadow: none;
+}
+:root[data-look="atecete"] .fab .i { width: 34px; height: 34px; stroke-width: 3; }
+:root[data-look="atecete"] .fab.invite::after { border: 4px solid var(--tomate); }
+
+/* ════════ Panneaux ════════ */
+:root[data-look="atecete"] :is(.sheet, .crop) { --bg: var(--pan); --bg-2: var(--champ); --card: var(--champ); --card-2: var(--champ); }
+/* À l'ajout, le panneau prend la couleur de la catégorie choisie. */
+:root[data-look="atecete"] .sheet:has([data-cat="place"][aria-pressed="true"]) { --vif: #FFC3DA; }
+:root[data-look="atecete"] .sheet:has([data-cat="screen"][aria-pressed="true"]) { --vif: #A9D4FF; }
+:root[data-look="atecete"] .sheet:has([data-cat="book"][aria-pressed="true"]) { --vif: #CDE98A; }
+:root[data-look="atecete"] .sheet:has([data-cat="podcast"][aria-pressed="true"]) { --vif: #FFE08A; }
+:root[data-look="atecete"][data-scheme="light"] .sheet { --pan: var(--vif); --muted: #5E3A4E; }
+:root[data-look="atecete"] .sheet { transition: transform .5s var(--spring-soft), bottom .22s var(--ease), background .3s var(--ease); }
+:root[data-look="atecete"] .sheet-title { font-size: min(30px, 7.6vw); line-height: 1.05; }
+:root[data-look="atecete"] .sheet-sub { font-size: 16px; color: var(--ink); }
+:root[data-look="atecete"] .sheet-handle { background: var(--ink); }
+:root[data-look="atecete"] .sheet-title-row .rbtn { background: var(--card); color: var(--ink); }
+:root[data-look="atecete"] .sheet-title-row .rbtn.sm { width: 44px; height: 44px; }
+:root[data-look="atecete"] .sheet-foot { border-top: 0; background: var(--bg); }
+
+:root[data-look="atecete"] .asheet-group { border-radius: 32px; background: var(--pan); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-look="atecete"] .asheet-head { padding: 20px 24px 8px; border-bottom: 0; }
+:root[data-look="atecete"] .asheet-head h3 { font: 400 24px/1.1 var(--font-title); text-wrap: pretty; }
+:root[data-look="atecete"] .asheet-head p { font-size: 16px; line-height: 1.35; color: var(--ink); }
+:root[data-look="atecete"] .asheet-btn { font-size: 18px; }
+:root[data-look="atecete"] .asheet-btn + .asheet-btn { border-top: 0; }
+:root[data-look="atecete"] .asheet-btn:active { background: var(--champ); }
+/* Le choix en cours : le point, à droite. */
+:root[data-look="atecete"] .asheet-btn.check::after {
+  right: 22px; width: 16px; height: 16px; margin-top: -8px;
+  border: 0; border-radius: 50%;
+  background: var(--tomate);
+  transform: none;
+}
+
+/* ════════ Champs ════════ */
+:root[data-look="atecete"] .field { margin-bottom: 30px; }
+:root[data-look="atecete"] .field-label { font: 400 24px/1.1 var(--font-title); margin-bottom: 12px; }
+:root[data-look="atecete"] :is(.field-row, .more-panel, .login-form) .field-label { font: 600 17px/1.2 var(--font-ui); padding-left: 18px; }
+:root[data-look="atecete"] .field-label .opt { font: 400 16px/1.2 var(--font-ui); }
+:root[data-look="atecete"] :is(.input, .textarea) { min-height: 58px; padding: 16px 22px; border-radius: 29px; background: var(--bg-2); font-size: 18px; }
+:root[data-look="atecete"] .textarea { min-height: 96px; line-height: 1.35; }
+:root[data-look="atecete"] input[type="date"].input { min-height: 58px; }
+:root[data-look="atecete"] .input-wrap .rbtn { top: 7px; right: 8px; color: var(--ink); }
+:root[data-look="atecete"] .quoi-wrap .input { padding-left: 54px; }
+:root[data-look="atecete"] .quoi-wrap .lead { left: 20px; top: 19px; color: var(--ink); }
+:root[data-look="atecete"] .quoi-wrap .spin { top: 20px; right: 20px; }
+:root[data-look="atecete"] .at-wrap .lead { left: 22px; height: 58px; }
+:root[data-look="atecete"] .at-wrap .input { padding-left: 44px; }
+:root[data-look="atecete"] .hint { font-size: 16px; }
+:root[data-look="atecete"] :is(.switch-row, .more-toggle) { font-size: 18px; }
+:root[data-look="atecete"] .notice { background: var(--card); color: var(--ink); font-size: 16px; }
+
+/* L'interrupteur : le point passe d'un bord à l'autre. */
+:root[data-look="atecete"] .switch { width: 58px; height: 34px; background: none; box-shadow: inset 0 0 0 3px var(--ink); }
+:root[data-look="atecete"] .switch::after { top: 7px; left: 7px; width: 20px; height: 20px; background: var(--ink); box-shadow: none; transition: transform .45s var(--spring), background .2s; }
+:root[data-look="atecete"] .switch[aria-checked="true"] { background: var(--ink); }
+:root[data-look="atecete"] .switch[aria-checked="true"]::after { background: var(--tomate); transform: translateX(24px) scale(1.2); }
+
+/* ════════ Ajout rapide ════════ */
+:root[data-look="atecete"] .cat-btn { font-size: 14px; color: var(--ink); }
+:root[data-look="atecete"] .cat-btn .disc { width: 66px; height: 66px; color: var(--ink); }
+:root[data-look="atecete"] .cat-btn[aria-pressed="true"] .disc { color: var(--on-accent); transform: none; }
+:root[data-look="atecete"] .suggest { border-radius: 28px; }
+:root[data-look="atecete"] .sug { min-height: 60px; padding: 8px 18px; }
+:root[data-look="atecete"] .sug + .sug { border-top: 0; }
+:root[data-look="atecete"] :is(.sug:active, .sug.hl) { background: var(--accent-soft); }
+:root[data-look="atecete"] .sug-title { font-size: 17px; }
+:root[data-look="atecete"] .sug-sub { font-size: 15px; }
+:root[data-look="atecete"] .here-btn { height: 46px; padding: 0 20px 0 14px; font-size: 16px; }
+
+/* Une personne à choisir : un rond avec son prénom. Choisie, elle devient le point. */
+:root[data-look="atecete"] .who-chips { gap: 8px; }
+:root[data-look="atecete"] .pchip:not(.plain) {
+  justify-content: center;
+  height: 60px; min-width: 60px;
+  padding: 0 8px;
+  background: var(--card); color: var(--ink);
+  font: 400 19px/1 var(--font-title);
+}
+:root[data-look="atecete"] .pchip:not(.plain) :is(.avatar, .check) { display: none; }
+:root[data-look="atecete"] .pchip:not(.plain, .add):has(> span:nth-of-type(2)) { gap: 0; }
+:root[data-look="atecete"] .pchip.add { padding: 0 18px 0 15px; background: none; font: 600 17px/1 var(--font-ui); }
+:root[data-look="atecete"] :is(.pchip, .who-chips.ink .pchip)[aria-pressed="true"] { background: var(--tomate); color: var(--encre); box-shadow: none; }
+:root[data-look="atecete"] .pchip .count { font: 400 15px/1 var(--font-ui); }
+:root[data-look="atecete"] .pchip.plain { height: 46px; padding: 0 18px; background: var(--card); color: var(--ink); font-size: 16px; }
+:root[data-look="atecete"] .who-chips .pchip.plain[aria-pressed="true"] { background: var(--accent-strong); color: var(--on-accent); }
+
+:root[data-look="atecete"] .face { font-size: 15px; font-weight: 600; color: var(--ink); }
+
+/* ════════ Fiche d'une reco ════════ */
+:root[data-look="atecete"] .hero { padding-bottom: 30px; }
+:root[data-look="atecete"] .hero-back { border-radius: 0 0 44px 44px; background: var(--pan); }
+:root[data-look="atecete"] .hero-bg, :root[data-look="atecete"] .hero-back::after { display: none; }
+:root[data-look="atecete"] .hero-map { border-radius: 0 0 44px 44px; box-shadow: none; }
+:root[data-look="atecete"] .hero-map .leaflet-bottom { right: 40px; }
+:root[data-look="atecete"] .hero-poster { width: 176px; border-radius: 28px; box-shadow: 0 0 0 6px #FFFFFF; }
+:root[data-look="atecete"] .hero-poster .ph { font: 400 23px/1.1 var(--font-title); padding: 14px; }
+:root[data-look="atecete"] .hero-art { width: 184px; }
+:root[data-look="atecete"] .peek .hero-poster { width: 148px; }
+:root[data-look="atecete"] .peek .hero-art { width: 160px; }
+:root[data-look="atecete"] .luck .hero-poster { width: 134px; }
+:root[data-look="atecete"] .luck .hero-art { width: 150px; }
+:root[data-look="atecete"] .luck .dtitle { font-size: 32px; margin-top: 16px; }
+:root[data-look="atecete"] .dtitle { font-size: 38px; line-height: 1.04; margin: 22px 0 10px; }
+:root[data-look="atecete"] .dline { font-size: 18px; line-height: 1.35; color: var(--ink); }
+:root[data-look="atecete"] .block-title { font: 400 25px/1.1 var(--font-title); letter-spacing: 0; }
+:root[data-look="atecete"] .block-title .text-btn { font: 600 17px/1.2 var(--font-ui); }
+:root[data-look="atecete"] .when { font: 400 16px/1.3 var(--font-ui); }
+:root[data-look="atecete"] .person-link { height: 56px; font-size: 19px; font-weight: 600; }
+:root[data-look="atecete"] .person-link .avatar { --s: 48px !important; }
+/* Ses mots, comme il les a dits : une bulle, qui part de lui. */
+:root[data-look="atecete"] .quote {
+  width: fit-content; max-width: 100%;
+  margin-top: 8px;
+  padding: 18px 22px;
+  border-left: 0;
+  border-radius: 8px 32px 32px 32px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 19px; line-height: 1.35;
+}
+:root[data-look="atecete"] .quote.short { font: 400 26px/1.16 var(--font-title); }
+:root[data-look="atecete"] .quote.short::before { content: "«\00A0"; }
+:root[data-look="atecete"] .quote.short::after { content: "\00A0»"; }
+:root[data-look="atecete"] :is(.addr-line, .synopsis, .review) { font-size: 18px; line-height: 1.45; color: var(--ink); }
+:root[data-look="atecete"] .addr-line .rbtn { color: var(--ink); }
+:root[data-look="atecete"] .tag { height: 46px; padding: 0 20px; background: var(--card); font-size: 17px; font-weight: 600; }
+:root[data-look="atecete"] .credit { font-size: 14px; }
+:root[data-look="atecete"] .action-bar { background: var(--bg); padding-top: 10px; }
+:root[data-look="atecete"] .action-bar .btn { min-height: 62px; }
+:root[data-look="atecete"] .action-bar .rbtn { width: 62px; height: 62px; color: var(--ink); }
+:root[data-look="atecete"] .fav-btn[aria-pressed="true"] { color: var(--ink); }
+
+/* ════════ Fiche d'une personne, bilan ════════ */
+:root[data-look="atecete"] .phero .avatar { --s: 124px !important; box-shadow: none; }
+:root[data-look="atecete"] .phero-cam { width: 40px; height: 40px; background: var(--card); color: var(--ink); box-shadow: 0 0 0 4px var(--bg); }
+:root[data-look="atecete"] .phero h1 { font-size: 40px; margin: 14px 0 4px; }
+:root[data-look="atecete"] .phero .since { font-size: 17px; }
+:root[data-look="atecete"] .stat { padding: 16px 4px 14px; border-radius: 28px; }
+:root[data-look="atecete"] .stat b { font-size: 34px; line-height: 1; }
+:root[data-look="atecete"] .stat span { display: block; margin-top: 4px; font-size: min(13px, 3.15vw); font-weight: 500; color: var(--ink); }
+:root[data-look="atecete"] .fold-head h3 { font: 400 25px/1.1 var(--font-title); }
+:root[data-look="atecete"] .fold[data-fold="dropped"] .fold-head h3 { font: 600 17px/1.2 var(--font-ui); }
+:root[data-look="atecete"] .fold-head .n { font-size: 17px; }
+:root[data-look="atecete"] .fold-head .chev-i { color: var(--ink); }
+:root[data-look="atecete"] .list-label h2 { font: 400 22px/1.1 var(--font-title); color: var(--ink); }
+:root[data-look="atecete"] .list-label { margin: 26px 0 8px; }
+:root[data-look="atecete"] .period h2 { font-size: 30px; }
+:root[data-look="atecete"] .to-recap { font-size: 19px; }
+:root[data-look="atecete"] .recap-mark { background: var(--vif); }
+
+/* ════════ Échanges ════════ */
+:root[data-look="atecete"] .request { padding: 14px; border-radius: 30px; background: var(--card); }
+:root[data-look="atecete"] .list + .list { margin-top: 26px; }
+:root[data-look="atecete"] .xline time { font-size: 14px; }
+:root[data-look="atecete"] .row-said { font-size: 16px; }
+:root[data-look="atecete"] .thread { gap: 8px; }
+:root[data-look="atecete"] .day { font-size: 15px; }
+:root[data-look="atecete"] :is(.bub, .thread .xcard) { border-radius: 28px 28px 28px 8px; background: var(--card); }
+:root[data-look="atecete"] :is(.bub.me, .thread .xcard.me) { border-radius: 28px 28px 8px 28px; }
+:root[data-look="atecete"] .bub { padding: 13px 20px; font-size: 18px; line-height: 1.3; }
+:root[data-look="atecete"] .bub.me { background: var(--accent-strong); }
+:root[data-look="atecete"] .bub.note { gap: 9px; padding: 15px 20px 16px; }
+/* Sur l'aubergine, les points se posent sur une pilule claire. */
+:root[data-look="atecete"] .bub .stars-inline { justify-self: start; padding: 6px 8px; margin-left: -8px; border-radius: 16px; background: #FFC3DA; }
+:root[data-look="atecete"] .bub .stars-inline .i.off { color: var(--encre); opacity: 1; }
+:root[data-look="atecete"] .bub-of { font-size: 14px; }
+:root[data-look="atecete"] .thread .xcard { width: min(92%, 340px); padding: 14px; border-radius: 32px 32px 32px 8px; background: var(--accent-soft); }
+:root[data-look="atecete"] .thread .xcard.me { border-radius: 32px 32px 8px 32px; background: var(--accent-soft); }
+:root[data-look="atecete"] .xcard .status { background: var(--champ); }
+:root[data-look="atecete"] .xcard .btn-soft { background: var(--champ); box-shadow: none; }
+:root[data-look="atecete"] .xcard .btn-ghost { background: var(--champ); }
+:root[data-look="atecete"] .xcard .rbtn { color: var(--ink); }
+:root[data-look="atecete"] .said { font-size: 18px; line-height: 1.3; }
+:root[data-look="atecete"] .msg-bar { border-top: 0; }
+:root[data-look="atecete"] .msg-bar textarea { height: 52px; padding: 15px 20px; border-radius: 26px; background: var(--bg); box-shadow: inset 0 0 0 3px var(--ink); font-size: 18px; line-height: 22px; }
+:root[data-look="atecete"] .msg-bar .send { width: 52px; height: 52px; }
+
+/* ════════ Réglages ════════ */
+:root[data-look="atecete"] .settings-title { font-size: 46px; margin: 58px 0 20px; }
+:root[data-look="atecete"] .sgroup { margin: 0 -4px 12px; padding: 10px 20px; border-radius: 30px; background: var(--card); }
+:root[data-look="atecete"] .sgroup-title { margin: 10px 0 4px; font: 400 22px/1.1 var(--font-title); color: var(--ink); }
+:root[data-look="atecete"] .srow { font-size: 18px; min-height: 52px; }
+:root[data-look="atecete"] .srow .chev { color: var(--ink); }
+:root[data-look="atecete"] .srow .sub { font-size: 15px; }
+:root[data-look="atecete"] .srow.drag-ghost { background: var(--card); box-shadow: 0 0 0 10px var(--card); border-radius: 14px; }
+:root[data-look="atecete"] .about { font-size: 17px; color: var(--ink); }
+:root[data-look="atecete"] .icon-opt { box-shadow: none; }
+:root[data-look="atecete"] .icon-opt[aria-pressed="true"] { background: var(--accent-strong); color: var(--on-accent); }
+:root[data-look="atecete"] .preview-sub .chip.on { background: var(--card); color: var(--ink); }
+:root[data-look="atecete"] .preview-sub .chip .bubble { background: color-mix(in srgb, var(--c) 34%, #FFFFFF) !important; }
+
+/* ════════ Carte ════════ */
+:root[data-look="atecete"] .map-wrap { border-radius: 40px 40px 0 0; box-shadow: none; }
+:root[data-look="atecete"] :is(.map, .map-wrap, .hero-map, .edit-map, .leaflet-container) { background: var(--pan); }
+:root[data-look="atecete"] .leaflet-control-attribution { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* L'épingle est le point, cerclé de blanc ; testée, elle passe au pastel. */
+:root[data-look="atecete"] .pin-dot { left: 3px; top: 3px; width: 34px; height: 34px; background: var(--tomate); color: var(--encre); box-shadow: 0 0 0 3px #FFFFFF; }
+:root[data-look="atecete"] .pin-dot .i { width: 18px; height: 18px; }
+:root[data-look="atecete"] .pin.is-done .pin-dot { opacity: 1; filter: none; background: #FFC3DA; }
+:root[data-look="atecete"] .pin.is-dropped .pin-dot { background: #FFFFFF; opacity: .7; }
+:root[data-look="atecete"] .pin.selected .pin-dot { transform: scale(1.35); opacity: 1; box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px var(--encre); }
+:root[data-look="atecete"] .pin-fav { right: -3px; top: -3px; width: 18px; height: 18px; background: var(--encre); color: #FFFFFF; }
+:root[data-look="atecete"] .cluster-ring { padding: 0; background: var(--tomate) !important; box-shadow: 0 0 0 3px #FFFFFF; }
+:root[data-look="atecete"] .cluster-core { background: none; color: var(--encre); font: 400 20px/1 var(--font-title); }
+:root[data-look="atecete"] .map-ctl { border-radius: 26px; background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-look="atecete"] .map-ctl .rbtn { width: 52px; height: 52px; color: var(--ink); }
+:root[data-look="atecete"] .map-ctl .rbtn + .rbtn { box-shadow: none; }
+:root[data-look="atecete"] .map-ctl .rbtn:active { background: var(--accent-soft); }
+:root[data-look="atecete"] .map-ctl .rbtn.on { color: var(--me); }
+:root[data-look="atecete"] .map-count { height: 40px; padding: 0 16px; background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 16px; }
+:root[data-look="atecete"] :is(.preview, .map-empty) { border-radius: 34px; background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-look="atecete"] .map-empty { box-shadow: 0 0 0 6px var(--pan); }
+:root[data-look="atecete"] .preview { bottom: calc(var(--tabbar-bottom) + var(--tabbar-h) + 26px); padding: 18px; }
+:root[data-look="atecete"] .map-empty .empty-art { transform: scale(.8); margin: -18px auto -8px; }
+:root[data-look="atecete"] .map-empty .btn-secondary { background: var(--accent-soft); }
+:root[data-look="atecete"] .preview h3 { font-size: 26px; line-height: 1.05; }
+:root[data-look="atecete"] .preview .btn-ghost { background: var(--accent-soft); }
+:root[data-look="atecete"] .preview-actions .btn { min-height: 52px; font-size: 17px; }
+:root[data-look="atecete"] .preview-actions .rbtn { width: 52px; height: 52px; background: var(--accent-soft); color: var(--ink); }
+
+/* ════════ Messages ════════ */
+:root[data-look="atecete"] .toast { min-height: 56px; padding: 8px 8px 8px 12px; font-size: 16px; }
+:root[data-look="atecete"] .toast .t-ico { width: 34px; height: 34px; background: var(--tomate); color: var(--encre); }
+:root[data-look="atecete"] .toast .t-ico.ok { background: var(--vif); }
+:root[data-look="atecete"] .toast .t-ico.ok .i { width: 17px; height: 25px; }
+:root[data-look="atecete"] .toast .t-act { height: 40px; background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:root[data-look="atecete"] .update-banner { min-height: 56px; background: var(--accent-strong); color: var(--on-accent); font-size: 16px; }
+:root[data-look="atecete"] .update-banner .btn { min-height: 42px; background: var(--on-accent); color: var(--accent-strong); }
+
+/* ════════ Testé ! ════════ */
+/* Le é monte à côté de la croix : le panneau tient sans défiler. */
+:root[data-look="atecete"] .sheet:has(.done-hero) .sheet-head { position: relative; z-index: 1; margin-bottom: -56px; }
+:root[data-look="atecete"] .check-disc { width: 84px; height: 127px; border-radius: 0; background: none; box-shadow: none; }
+:root[data-look="atecete"] .check-disc .i { width: 84px; height: 127px; }
+:root[data-look="atecete"] .done-hero h3 { font-size: 46px; line-height: 1; margin-top: 12px; }
+:root[data-look="atecete"] .done-hero p { font-size: 18px; font-weight: 600; color: var(--ink); margin-top: 6px; }
+:root[data-look="atecete"] .burst i { width: 14px; height: 14px; border-radius: 50%; --c: var(--tomate) !important; }
+:root[data-look="atecete"] .burst i:nth-child(4n+1) { --c: #FFC3DA !important; }
+:root[data-look="atecete"] .burst i:nth-child(4n+2) { --c: #A9D4FF !important; }
+:root[data-look="atecete"] .burst i:nth-child(4n+3) { --c: #FFE08A !important; }
+
+/* ════════ Installation ════════
+   L'icône posée sur l'écran d'accueil ne change pas : .app-mark montre la vraie. */
+:root[data-look="atecete"] .step { background: var(--card); }
+
+/* ════════ Petits écrans ════════ */
+@media (max-width: 359px) {
+  :root[data-look="atecete"] .tab-blob { width: 46px; }
+  :root[data-look="atecete"] .action-bar .btn { padding: 0 12px; font-size: 16px; }
+  :root[data-look="atecete"] .dtitle { font-size: 32px; }
+  :root[data-look="atecete"] :is(.block-title, .field-label, .fold-head h3) { font-size: 22px; }
+  :root[data-look="atecete"] .when { font-size: 15px; }
+  :root[data-look="atecete"] .period h2 { font-size: 24px; }
+  :root[data-look="atecete"] .quote.short { font-size: 23px; }
+}
+@media (max-height: 640px) {
+  :root[data-look="atecete"] .map-empty .empty-art { display: none; }
+  :root[data-look="atecete"] .check-disc, :root[data-look="atecete"] .check-disc .i { width: 56px; height: 85px; }
+}

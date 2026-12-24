@@ -394,3 +394,40 @@ Demandé : le bilan est « encore un peu maladroit » ; l'onglet Personnes « de
 - La photo ne rejoue pas son entrée à chaque mise à jour de la page.
 
 **Vu en passant, laissé tel quel** : une fiche effacée sur un autre appareil pendant que celui-ci met à jour ses plateformes peut faire afficher « Synchronisation momentanément impossible » à tort. Très rare, sans conséquence, possible depuis la 2.2.
+
+## 30. Version 2.9.0 (bêta) : un second look au choix, « Atéceté »
+
+Demandé : « un bouton oui/non dans les réglages pour passer du look actuel au nouveau design », pour « avoir l'avis de mes utilisateurs avant de remplacer quoi que ce soit ». Sur la bêta seulement. Le design était fourni, écrit sur la 2.7.0 : il est posé tel quel. Aucune donnée ni règle Firestore ne change.
+
+**Le bouton**
+
+- Réglages, « Affichage », sous « Thème » : la ligne « Nouveau design ». Éteint par défaut.
+- Éteint : l'app de la 2.8.0, au pixel près.
+- Allumé : le nouveau look tout de suite, sans recharger. Mêmes écrans, mêmes gestes, mêmes textes, mêmes données.
+- Le choix reste sur l'appareil, comme le thème : il survit à la déconnexion et ne suit pas le compte. Il marche en clair, en sombre et hors ligne.
+- Le nom « À tester », l'icône, le manifeste et l'image de lancement d'iOS ne bougent pas : le téléphone les fige à l'installation.
+
+**Écarts voulus par le design**, bouton allumé seulement
+
+- Les lignes des listes deviennent des fiches arrondies ; les affiches passent de trois à deux colonnes.
+- Les mots de la personne s'affichent sous le titre tant que la reco n'est pas testée.
+- La note est en points. Les textes et les lecteurs d'écran disent toujours « étoiles ».
+- Les couleurs des sous-catégories et des personnes passent en pastel. Sur la carte, l'épingle est rouge quand il reste à tester, rose quand c'est fait.
+
+**Vu pendant les essais, laissé tel quel** (le design n'est pas retouché)
+
+- « Mon profil », né en 2.8 après le design, a un fond rose pâle et des fiches blanches en thème clair. Contacts, page d'un contact, Échanges, Bilan et Réglages ont l'inverse : fond blanc, fiches roses.
+- Quand une fiche ouverte change de catégorie, la barre d'état garde la couleur d'avant jusqu'à l'écran suivant.
+- Les palettes où l'on choisit une couleur montrent les teintes d'origine, alors que les pastilles sont en pastel.
+
+**Technique**
+
+- `css/atecete.css` porte tout le look : chaque règle commence par `:root[data-look="atecete"]`. Éteint, l'attribut n'existe pas et aucune ne s'applique. Ce fichier a ses propres couleurs, à part de `tokens.css`.
+- Clé `look` du stockage local, lue par le script de `index.html` avant le premier rendu, donc sans flash. `setLook()` et `paintBar()` sont dans `js/app.js`.
+- Polices Bagel Fat One et Gabarito dans `vendor/fonts/` (licence OFL jointe), logos dans `icons/atecete/`, tous pré-cachés.
+- Le correctif fourni passait partout sauf dans `js/views/settings.js`, changé en 2.8 : mêmes lignes, posées à la main.
+
+**Après l'essai**
+
+- Garder le look actuel : annuler le commit de la 2.9.0 (il retire aussi les fichiers ajoutés), puis passer au numéro suivant.
+- Adopter le nouveau : une étape à part, avec le nom, l'icône, le manifeste et les écrans de lancement.

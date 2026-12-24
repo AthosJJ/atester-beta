@@ -9,6 +9,12 @@ import { esc, initials, inkOn, listFr } from '../utils.js';
 
 export const displayName = (p) => (p ? p.name : 'Inconnu');
 
+/* Look Atéceté : le prénom que porte un point, quatre lettres au plus, sinon l'initiale. */
+export function shortName(name) {
+  const first = [...String(name || '').trim().split(/[\s\-_.]+/)[0]];
+  return first.length > 4 ? first[0].toUpperCase() : first.join('');
+}
+
 export function avatar(p, size = 32) {
   if (!p) return `<span class="avatar" style="--s:${size}px" aria-hidden="true">?</span>`;
   const inner = p.isMe ? icon('user', { size: Math.round(size * 0.55), stroke: 2.4 }) : esc(initials(p.name));

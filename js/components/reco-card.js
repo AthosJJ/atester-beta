@@ -1,13 +1,13 @@
 /* Cartes de recommandation : ligne de liste (lieux, livres, podcasts, fiche personne),
    tuile d'affiche (grille des films et séries), grand visuel et faits d'une fiche. */
 import { icon } from './icons.js';
-import { namesText } from './person-avatar.js';
+import { namesText, shortName } from './person-avatar.js';
 import { score } from './rating.js';
 import { subcat } from '../store/settings.js';
 import { personsOf } from '../store/persons.js';
 import { shelfOf } from '../store/recommendations.js';
 import { STATUS } from '../config.js';
-import { esc, inkOn, fmtDistance, distanceKm, initials, plural } from '../utils.js';
+import { esc, inkOn, fmtDistance, distanceKm, initials, plural, clip, unquoted } from '../utils.js';
 import { posterUrl } from '../services/tmdb.js';
 
 /* Affiche ou couverture au format 2:3 ; les podcasts ont une pochette carrée. */
@@ -110,10 +110,15 @@ export function where(reco) {
     || subcat(reco.category, reco.subcategory).label;
 }
 
-/* who : dire qui l'a conseillée (inutile sur la fiche de cette personne). */
+/* who : dire qui l'a conseillée (inutile sur la fiche de cette personne). data-qui,
+   data-mot, data-ou et data-fait ne servent qu'au look Atéceté (css/atecete.css) : le
+   prénom dans le point, ses mots, puis ce qui reste à dire sans répéter le prénom. */
 export function recoRow(reco, { i = 0, position = null, newId = null, who = true } = {}) {
   const sub = subcat(reco.category, reco.subcategory);
   const d = reco.details || {};
+  const persons = who ? personsOf(reco) : [];
+  const by = namesText(persons);
+  const point = shortName(persons[0]?.name);
   const noPos = reco.category === 'place' && d.lat == null;
   const dist = reco.category === 'place' && position && !noPos ? fmtDistance(distanceKm(position, d)) : '';
   const left = leftAction(reco);
@@ -122,11 +127,11 @@ export function recoRow(reco, { i = 0, position = null, newId = null, who = true
     <div class="swipe card-in" data-id="${esc(reco.id)}" style="--d:${Math.min(i * 32, 320)}ms;--act-c:${left.color};--act-ink:${left.ink}">
       <div class="swipe-act left" aria-hidden="true"><span class="act-inner">${esc(left.label)}${icon(left.icon, { size: 22, stroke: 2.6 })}</span></div>
       <div class="swipe-act right" aria-hidden="true"><span class="act-inner">${icon('star', { size: 22, stroke: 2.4 })}${reco.favorite ? 'Retirer' : 'Favori'}</span></div>
-      <button type="button" class="row is-${shelfOf(reco)}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" aria-label="${esc(label)}">
+      <button type="button" class="row is-${shelfOf(reco)}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" data-qui="${esc(point)}" aria-label="${esc(label)}">
         ${thumb(reco)}
-        <span class="row-main">
+        <span class="row-main"${reco.theirNote ? ` data-mot="${esc(clip(unquoted(reco.theirNote), 62))}"` : ''}>
           <span class="row-title"><span>${esc(reco.title)}</span>${reco.favorite ? icon('star', { size: 14, cls: 'fav' }) : ''}</span>
-          <span class="row-sub">${esc([where(reco), who && namesText(personsOf(reco))].filter(Boolean).join(' · '))}</span>
+          <span class="row-sub"${by && by === point ? ` data-ou="${esc(where(reco))}"` : ''}>${esc([where(reco), by].filter(Boolean).join(' · '))}</span>
         </span>
         <span class="row-end">
           ${noPos ? icon('map-pin', { size: 18, cls: 'nopos' }) : ''}
@@ -142,6 +147,7 @@ export function posterTile(reco, { i = 0, newId = null } = {}) {
   const sub = subcat(reco.category, reco.subcategory);
   const persons = personsOf(reco);
   const src = imageOf(reco, 'w342');
+  const point = shortName(persons[0]?.name);
   const meta = namesText(persons) || reco.details?.year || '';
   const badge = reco.status === 'done'
     ? (reco.rating
@@ -152,12 +158,12 @@ export function posterTile(reco, { i = 0, newId = null } = {}) {
   return `
     <button type="button" class="tile tile-in is-${shelfOf(reco)}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" data-id="${esc(reco.id)}"
       style="--d:${Math.min(i * 28, 360)}ms" aria-label="${esc(label)}">
-      <span class="tile-poster">
+      <span class="tile-poster" data-qui="${esc(point)}">
         ${src ? img(src, reco) : `<span class="ph" style="--c:${sub.color}">${icon(sub.icon, { size: 22 })}<span>${esc(reco.title)}</span></span>`}
         ${badge}
         ${reco.favorite ? `<span class="tile-fav">${icon('star', { size: 14 })}</span>` : ''}
       </span>
       <span class="tile-title">${esc(reco.title)}</span>
-      <span class="tile-meta">${esc(meta)}</span>
+      <span class="tile-meta"${meta === point ? ` data-fait="${esc([sub.label, reco.details?.year].filter(Boolean).join(', '))}"` : ''}>${esc(meta)}</span>
     </button>`;
 }

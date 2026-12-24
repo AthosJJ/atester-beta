@@ -26,7 +26,7 @@ import { APP_VERSION, IS_BETA, CATEGORIES, CATEGORY_KEYS, TAB_OF, SUBCAT_COLORS,
 import { esc, inkOn, longDate, clamp, haptic, isStandalone, lsGet, lsSet, plural } from '../utils.js';
 import { back } from '../router.js';
 
-export const settingsHooks = { setTheme: null, getTheme: () => 'auto', checkUpdate: null, openInstall: null, logout: null };
+export const settingsHooks = { setTheme: null, getTheme: () => 'auto', setLook: null, getLook: () => null, checkUpdate: null, openInstall: null, logout: null };
 
 let section, navbar, wrap;
 let subCat = 'place'; // catégorie affichée dans le panneau des sous-catégories
@@ -50,6 +50,12 @@ function row({ act, title, sub = '', val = '', danger = false, chevron = false, 
     ${chevron ? `<span class="chev">${icon('chevron-right', { size: 17 })}</span>` : ''}
   </${tag}>`;
 }
+
+/* Réglage oui ou non : toute la ligne bascule l'interrupteur. */
+const switchRow = ({ act, title, on }) => `
+  <button type="button" class="srow" data-act="${act}" role="switch" aria-checked="${on}">
+    <span class="grow">${esc(title)}</span><span class="switch" aria-hidden="true" aria-checked="${on}"></span>
+  </button>`;
 
 const group = (title, rows) => `
   <section class="sgroup">${title ? `<h2 class="sgroup-title">${title}</h2>` : ''}${rows.filter(Boolean).join('')}</section>`;
@@ -77,6 +83,7 @@ function render() {
     + (legacy ? legacyGroup() : '')
     + group('Affichage', [
       row({ act: 'theme', title: 'Thème', val: labelOf(THEMES, settingsHooks.getTheme()), chevron: true }),
+      switchRow({ act: 'look', title: 'Nouveau design', on: Boolean(settingsHooks.getLook()) }),
       row({ act: 'map', title: 'Carte', val: labelOf(MAPS, mapStyle()), chevron: true }),
       row({ act: 'nav', title: 'Itinéraire', val: labelOf(NAVS, navApp()), chevron: true }),
       row({ act: 'subcats', title: 'Sous-catégories', chevron: true })
@@ -476,6 +483,13 @@ export default {
         case 'export': doExport(); break;
         case 'import': wrap.querySelector('[data-r="file"]').click(); break;
         case 'theme': pick('Thème', THEMES, settingsHooks.getTheme(), (v) => { settingsHooks.setTheme?.(v); render(); }); break;
+        case 'look': {
+          const on = !settingsHooks.getLook();
+          settingsHooks.setLook?.(on ? 'atecete' : null);
+          for (const el of [t, t.querySelector('.switch')]) el.setAttribute('aria-checked', String(on));
+          haptic();
+          break;
+        }
         case 'map': pick('Carte', MAPS, mapStyle(), (v) => setPref('mapStyle', v)); break;
         case 'nav': pick('Itinéraire', NAVS, navApp(), (v) => setPref('navApp', v)); break;
         case 'subcats': openSubcats(); break;

@@ -7,7 +7,7 @@
    le réseau.
    Publier une version = incrémenter CACHE_VERSION (et APP_VERSION dans js/config.js).
    Vérifier la liste : node tools/check-sw.mjs */
-const CACHE_VERSION = '2.8.0';
+const CACHE_VERSION = '2.9.0';
 // La bêta partage le domaine de la version publiée : chacune ses caches (js/config.js).
 const PREFIX = /^\/atester-beta\//i.test(self.location.pathname) ? 'atester-beta-' : 'a-tester-';
 const SHELL_CACHE = `${PREFIX}v${CACHE_VERSION}`;
@@ -32,6 +32,7 @@ const SHELL = [
   './manifest.webmanifest',
   './css/tokens.css',
   './css/app.css',
+  './css/atecete.css',
   './js/app.js',
   './js/config.js',
   './js/router.js',
@@ -103,6 +104,8 @@ const SHELL = [
   './js/components/tabbar.js',
   './js/components/text-tabs.js',
   './js/components/toast.js',
+  './vendor/fonts/bagel-fat-one.woff2',
+  './vendor/fonts/gabarito.woff2',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css',
   './vendor/leaflet/images/layers.png',
@@ -117,6 +120,9 @@ const SHELL = [
   './vendor/maplibre/maplibre-gl-worker.mjs',
   './vendor/maplibre/maplibre-gl.css',
   './vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js',
+  './icons/atecete/e.svg',
+  './icons/atecete/logo-trois-lignes.svg',
+  './icons/atecete/logo-trois-lignes-nuit.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

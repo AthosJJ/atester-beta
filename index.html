@@ -39,6 +39,11 @@
       var d = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
       if (t) document.documentElement.setAttribute('data-theme', t);
       document.documentElement.setAttribute('data-scheme', d ? 'dark' : 'light');
+      /* Look Atéceté (css/atecete.css), s'il est choisi dans les réglages. */
+      if (JSON.parse(localStorage.getItem((beta ? 'atester-beta:' : 'a-tester:') + 'look') || 'null') === 'atecete') {
+        document.documentElement.setAttribute('data-look', 'atecete');
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = d ? '#24061A' : '#FFC3DA'; });
+      }
     } catch (e) {}
     /* Code de l'app introuvable (premier lancement sans réseau, CDN injoignable). */
     function bootFailed() {
@@ -53,6 +58,7 @@
   <link rel="stylesheet" href="./vendor/leaflet.markercluster/MarkerCluster.css">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/atecete.css">
 </head>
 <body>
   <div id="app">

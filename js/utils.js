@@ -27,6 +27,17 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/* Coupé à un espace, avec des points de suspension. */
+export function clip(s, max) {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  return `${cut.replace(/[\s,;:.!?…]+\S*$/, '') || cut}…`;
+}
+
+/* Un mot déjà entre guillemets les perd : l'affichage met les siens. */
+export const unquoted = (s) => String(s ?? '').trim().replace(/^[«“"]\s*(.*?)\s*[»”"]$/s, '$1');
+
 /* Minuscules, sans accents ni ligatures : « Café » et « cafe » se valent. */
 export function norm(s) {
   return String(s ?? '')

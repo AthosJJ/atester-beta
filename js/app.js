@@ -72,18 +72,37 @@ function applyTheme(pref = lsGet('theme') || 'auto') {
   else root.setAttribute('data-theme', pref);
   const dark = pref === 'dark' || (pref === 'auto' && darkQuery.matches);
   root.setAttribute('data-scheme', dark ? 'dark' : 'light');
-  // La barre d'état suit la couleur de fond (un thème forcé l'emporte sur celui du système).
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-    const forLight = (m.getAttribute('media') || '').includes('light');
-    const color = pref === 'auto' ? (forLight ? '#F2F2F7' : '#13110F') : (dark ? '#13110F' : '#F2F2F7');
-    m.setAttribute('content', color);
-  });
+  paintBar();
   refreshBaseLayers();
+}
+
+/* La barre d'état suit la couleur de fond (un thème forcé l'emporte sur celui du
+   système). Avec le look Atéceté, ce fond change d'un écran à l'autre (--bar). */
+function paintBar() {
+  const root = document.documentElement;
+  const tint = root.dataset.look ? getComputedStyle(root).getPropertyValue('--bar').trim() : '';
+  const forced = root.dataset.theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    const forLight = forced ? forced === 'light' : (m.getAttribute('media') || '').includes('light');
+    m.setAttribute('content', tint || (forLight ? '#F2F2F7' : '#13110F'));
+  });
 }
 
 function setTheme(pref) {
   lsSet('theme', pref === 'auto' ? null : pref);
   applyTheme(pref);
+}
+
+/* Look : le classique, ou celui de css/atecete.css. Il change sur place, sans recharger. */
+function setLook(look) {
+  lsSet('look', look || null);
+  if (look) document.documentElement.dataset.look = look;
+  else delete document.documentElement.dataset.look;
+  paintBar();
+  // Les largeurs changent : la bulle de l'onglet actif se remesure.
+  const measure = () => window.dispatchEvent(new Event('resize'));
+  measure();
+  document.fonts?.ready.then(measure);
 }
 
 darkQuery.addEventListener?.('change', () => applyTheme());
@@ -127,6 +146,7 @@ function show(name, route, dir) {
   }
   document.documentElement.classList.toggle('no-anim', same);
   view.show(route, { dir });
+  paintBar();
   if (['echanges', 'echange'].includes(name)) hideToast('news'); // déjà sous les yeux
 
   if (same && dir === 'replace' && isTab) {
@@ -359,6 +379,8 @@ function wire() {
   personHooks.add = ({ personId }) => openAdd({ personId });
   settingsHooks.setTheme = setTheme;
   settingsHooks.getTheme = () => lsGet('theme') || 'auto';
+  settingsHooks.setLook = setLook;
+  settingsHooks.getLook = () => lsGet('look');
   settingsHooks.checkUpdate = checkUpdate;
   settingsHooks.openInstall = openInstall;
   settingsHooks.logout = endSession;
@@ -373,6 +395,7 @@ function wire() {
     const typing = document.activeElement?.type === 'search';
     document.documentElement.classList.toggle('no-anim', typing);
     current.view.refresh?.({ source: 'filters' });
+    paintBar();
     replaceQuiet(tabHash(tab));
   });
   on('meta', (key) => {

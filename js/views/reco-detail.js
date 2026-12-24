@@ -160,6 +160,7 @@ function render() {
     bar.hidden = true;
     return;
   }
+  section.dataset.cat = r.category; // le fond du look Atéceté en dépend
   const sub = subcat(r.category, r.subcategory);
   const S = STATUS[r.category];
   const persons = personsOf(r);
@@ -182,7 +183,7 @@ function render() {
 
     ${block(`Recommandé par<span class="when">${esc(relDate(r.recommendedAt))}</span>`, `
       <div class="who-line">${persons.map((p) => `<a class="person-link" href="#/personne/${encodeURIComponent(p.id)}">${avatar(p, 32)}${esc(p.name)}</a>`).join('') || '<span class="muted">Personne</span>'}</div>
-      ${r.theirNote ? `<p class="quote">${esc(r.theirNote)}</p>` : ''}`)}
+      ${r.theirNote ? `<p class="quote${r.theirNote.length <= 70 && !/[«»“”"]/.test(r.theirNote) ? ' short' : ''}">${esc(r.theirNote)}</p>` : ''}`)}
 
     ${infoBlocks(r)}
 
