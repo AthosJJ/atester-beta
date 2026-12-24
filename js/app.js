@@ -33,6 +33,7 @@ import { settingsHooks } from './views/settings.js';
 import placesView from './views/places.js';
 import screensView from './views/screens.js';
 import podcastsView from './views/podcasts.js';
+import profileView from './views/profile.js';
 import personsView from './views/persons.js';
 import personDetailView from './views/person-detail.js';
 import recoDetailView from './views/reco-detail.js';
@@ -47,6 +48,7 @@ const VIEWS = {
   lieux: placesView,
   ecrans: screensView,
   podcasts: podcastsView,
+  profil: profileView,
   personnes: personsView,
   reco: recoDetailView,
   personne: personDetailView,
@@ -56,7 +58,7 @@ const VIEWS = {
   reglages: settingsView
 };
 /* Écrans où paraissent contacts et envois. */
-const SOCIAL_VIEWS = ['personnes', 'personne', 'echanges', 'echange', 'reglages'];
+const SOCIAL_VIEWS = ['profil', 'personnes', 'personne', 'echanges', 'echange', 'reglages'];
 
 let current = null;
 const scrolls = new Map();
@@ -87,6 +89,12 @@ function setTheme(pref) {
 darkQuery.addEventListener?.('change', () => applyTheme());
 
 /* ════════ Navigation ════════ */
+
+/* Dernier onglet ouvert. « Mon profil » a remplacé l'onglet Personnes en 2.8. */
+function lastTab() {
+  const tab = lsGet('lastTab');
+  return TAB_ROUTES.includes(tab) ? tab : tab === 'personnes' ? 'profil' : 'lieux';
+}
 
 function show(name, route, dir) {
   const view = VIEWS[name];
@@ -132,13 +140,13 @@ function onRoute(route, { dir }) {
   if (route.name !== 'ajout') closeAllSheets();
 
   if (!route.name || !(route.name in VIEWS || ['ajout', 'ajouter'].includes(route.name))) {
-    go('#/' + (lsGet('lastTab') || 'lieux'), { replace: true });
+    go('#/' + lastTab(), { replace: true });
     return;
   }
 
   if (route.name === 'ajout') {
     const cat = route.params.cat;
-    const tab = TAB_OF[cat] || (current && TAB_ROUTES.includes(current.name) ? current.name : (lsGet('lastTab') || 'lieux'));
+    const tab = TAB_OF[cat] || (current && TAB_ROUTES.includes(current.name) ? current.name : lastTab());
     replaceQuiet('#/' + tab);
     onRoute(parseHash(), { dir: 'replace' });
     openAdd({ category: cat || null, personId: route.params.p || null });
@@ -147,7 +155,7 @@ function onRoute(route, { dir }) {
 
   // Lien partagé par un contact : #/ajouter/marc
   if (route.name === 'ajouter') {
-    replaceQuiet('#/personnes');
+    replaceQuiet('#/profil');
     onRoute(parseHash(), { dir: 'replace' });
     openAddContact({ pseudo: cleanPseudo(route.id) });
     return;
@@ -186,7 +194,7 @@ function currentCategory() {
 function showNews({ type, contact, shares = [] }) {
   if (document.hidden || openSheets()) return;
   const name = contact && contactOf(contact).name;
-  if (type === 'request') toast(`${name} veut t’ajouter`, { icon: 'user-plus', action: { label: 'Voir', run: () => go('#/personnes') } });
+  if (type === 'request') toast(`${name} veut t’ajouter`, { icon: 'user-plus', action: { label: 'Voir', run: () => go('#/profil') } });
   if (type === 'accepted') toast(`${name} t’a ajouté`, { icon: 'check', tone: 'ok' });
   const fresh = shares.filter((s) => current?.name !== 'echanges' && !(current?.name === 'echange' && current.route.id === s.other));
   if (!fresh.length) return;
@@ -334,7 +342,7 @@ function wire() {
   recoHooks.edit = (id) => openEdit(id);
   recoHooks.open = (id) => go(`#/reco/${encodeURIComponent(id)}`);
   recoHooks.afterDelete = (id) => {
-    if (current?.name === 'reco' && current.route.id === id) back('#/' + (lsGet('lastTab') || 'lieux'));
+    if (current?.name === 'reco' && current.route.id === id) back('#/' + lastTab());
   };
   addHooks.saved = (r, { open = false } = {}) => {
     if (open) { go(`#/reco/${encodeURIComponent(r.id)}`); return; }
@@ -374,7 +382,7 @@ function wire() {
     }
   });
   on('social', () => {
-    setTabBadge('personnes', newsCount());
+    setTabBadge('profil', newsCount());
     if (!SOCIAL_VIEWS.includes(current?.name)) return;
     document.documentElement.classList.add('no-anim');
     current.view.refresh?.({ source: 'social' });
@@ -467,7 +475,7 @@ async function startApp(user) {
   wire();
   initRouter(onRoute);
   setFabInvite(allRecos().length === 0);
-  setTabBadge('personnes', newsCount());
+  setTabBadge('profil', newsCount());
   hideSplash();
   // Refus du serveur pendant le chargement (règles non publiées, quota) : on le dit.
   const err = lastSyncError();

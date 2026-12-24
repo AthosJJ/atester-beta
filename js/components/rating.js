@@ -1,5 +1,6 @@
 /* Notes de 1 à 5 étoiles : affichage et saisie (toucher la même étoile efface la
-   note). Contient aussi les trois cases de chiffres (fiche personne, bilan). */
+   note). Contient aussi les trois cases de chiffres (mon profil, fiche
+   personne, bilan). */
 import { icon } from './icons.js';
 import { esc, fmtNumber, haptic } from '../utils.js';
 
@@ -11,8 +12,13 @@ export function starsInline(n, size = 13) {
 /* « ★ 4,5 » au bout d'une ligne : ma note, ou la moyenne d'une personne. */
 export const score = (n) => `<span class="score">${icon('star', { size: 14 })}${fmtNumber(n)}</span>`;
 
-/* boxes : [[nombre, libellé], …] */
-export const statBoxes = (boxes) => `<div class="stats">${boxes.map(([n, label]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(label)}</span></div>`).join('')}</div>`;
+/* boxes : [[nombre, libellé, to, mark], …]. to : une route, ou les attributs
+   d'un bouton ; sans lui, la case ne se touche pas. mark : HTML, dans un coin. */
+export const statBoxes = (boxes) => `<div class="stats">${boxes.map(([n, label, to = '', mark = '']) => {
+  const tag = to.startsWith('#') ? 'a' : to ? 'button' : 'div';
+  const attrs = { a: ` href="${to}"`, button: ` type="button" ${to}`, div: '' }[tag];
+  return `<${tag} class="stat"${attrs}><b>${esc(n)}</b><span>${esc(label)}</span>${mark}</${tag}>`;
+}).join('')}</div>`;
 
 export function starInput(value = 0, { small = false, label = 'Note sur 5' } = {}) {
   return `<div class="stars${small ? ' sm' : ''}" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map((i) => `

@@ -1,8 +1,10 @@
-/* Avatars : la photo de la personne si elle en a une, sinon un cercle aux
-   initiales sur sa couleur (« Moi » a son icône). Les initiales restent sous
-   la photo : elles réapparaissent si l'image ne peut pas s'afficher. */
+/* Avatars : la photo que j'ai choisie pour la personne, sinon celle qu'elle
+   montre à ses contacts, sinon un cercle aux initiales sur sa couleur (« Moi » a
+   son icône). Les initiales restent sous la photo : elles réapparaissent si
+   l'image ne peut pas s'afficher. */
 import { icon } from './icons.js';
 import { photoUrl } from '../services/photo.js';
+import { faceOf } from '../store/pages.js';
 import { esc, initials, inkOn, listFr } from '../utils.js';
 
 export const displayName = (p) => (p ? p.name : 'Inconnu');
@@ -10,9 +12,12 @@ export const displayName = (p) => (p ? p.name : 'Inconnu');
 export function avatar(p, size = 32) {
   if (!p) return `<span class="avatar" style="--s:${size}px" aria-hidden="true">?</span>`;
   const inner = p.isMe ? icon('user', { size: Math.round(size * 0.55), stroke: 2.4 }) : esc(initials(p.name));
-  const src = photoUrl(p.id, p.photo);
+  const src = photoUrl(p.id, p.photo || faceOf(p.id));
   return `<span class="avatar${src ? ' has-photo' : ''}" style="--s:${size}px;--c:${p.color};--ci:${inkOn(p.color, { text: true })}" aria-hidden="true">${inner}${src ? `<img src="${src}" alt="" draggable="false">` : ''}</span>`;
 }
+
+/* Un contact montre quelque chose que je n'ai pas encore vu. */
+export const NEWS_DOT = '<i class="news-dot" role="img" aria-label="Nouveau sur son profil"></i>';
 
 /* Ligne de liste qui mène à la fiche d'une personne. mark et end : HTML. */
 export const personRow = (p, { sub = '', mark = '', end = '' } = {}) => `

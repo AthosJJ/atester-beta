@@ -1,7 +1,7 @@
 /* Configuration : catégories, sous-catégories par défaut, libellés, palettes.
    APP_VERSION doit suivre CACHE_VERSION de sw.js. */
 
-export const APP_VERSION = '2.7.0';
+export const APP_VERSION = '2.8.0';
 export const APP_ID = 'a-tester';
 
 /* La bêta est servie depuis /atester-beta/, sur le même domaine que la version
@@ -43,7 +43,7 @@ export const TABS = [
   { route: 'lieux', categories: ['place'], label: 'Lieux', icon: 'map-pin' },
   { route: 'ecrans', categories: ['screen'], label: 'Films & séries', icon: 'clapperboard' },
   { route: 'podcasts', categories: ['book', 'podcast'], label: 'Livres & podcasts', icon: 'book-headphones' },
-  { route: 'personnes', categories: [], label: 'Personnes', icon: 'users' }
+  { route: 'profil', categories: [], label: 'Mon profil', icon: 'user' }
 ];
 
 export const CATS_OF = Object.fromEntries(TABS.map((t) => [t.route, t.categories]));
@@ -151,7 +151,7 @@ export const EMPTY = {
   book: { title: 'Aucun livre', text: 'Personne ne t’a encore conseillé de livre' },
   podcast: { title: 'Aucun podcast', text: 'Personne ne t’a encore conseillé de podcast' },
   mixed: { title: 'Rien pour l’instant', text: 'Ajoute le prochain livre ou podcast qu’on te conseille', add: 'Ajouter un livre ou un podcast' },
-  persons: { title: 'Personne pour l’instant', text: 'Les personnes apparaissent ici dès ta première recommandation' },
+  persons: { title: 'Personne pour l’instant', text: 'Les personnes apparaissent ici dès ta première recommandation', add: 'Ajouter un contact' },
   filtered: { title: 'Aucun résultat avec ces filtres', text: 'Essaie d’en retirer un ou deux.' }
 };
 

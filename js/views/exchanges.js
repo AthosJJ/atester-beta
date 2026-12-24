@@ -69,7 +69,7 @@ export default {
     window.addEventListener('scroll', () => { if (!section.hidden) navbar.classList.toggle('solid', window.scrollY > 8); }, { passive: true });
     section.addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
-      if (act === 'back') back('#/personnes');
+      if (act === 'back') back('#/profil');
       if (act === 'add-contact') openAddContact();
       if (act === 'older') { loadMore(); render(); }
     });

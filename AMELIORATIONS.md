@@ -356,3 +356,41 @@ Demandé : « quand on met une étoile, que ça aille dans Pas pour moi » et «
 - L'écran suit le toucher tout de suite ; touché plusieurs fois de suite, une écriture à la fois part, et la dernière volonté l'emporte.
 - Les nombres et la ligne « Aimé par » sont repeints sur place (événement `hearts`), sans redessiner la fiche.
 - Les listes des contacts sont relues quand un nombre a changé, sinon toutes les 15 minutes au plus.
+
+## 29. Version 2.8.0 (bêta) : l'onglet « Mon profil »
+
+Demandé : le bilan est « encore un peu maladroit » ; l'onglet Personnes « devrait devenir mon profil, en gardant ces trois icônes là-haut, avec mes contacts comme les followers sur Instagram : le nombre, et quand on clique dessus la liste avec le nombre de recos par personne et l'étoile. Une page accessible par nos contacts, plus ergonomique ». Sur la bêta seulement. Pour la photo et le nombre de contacts vus par les autres, `firestore.rules` est à republier dans la console (un bloc ajouté, le reste à l'identique). Sans cela, tout le reste marche.
+
+**Mon profil** (dernier onglet)
+
+- En haut, les trois icônes : Échanges, Ajouter un contact, Réglages.
+- Ma photo, mon pseudo, puis trois nombres à toucher : coups de cœur (les choisir), contacts (la liste), testées (le bilan). Sans aucun contact, le deuxième compte les personnes de ma liste.
+- Les demandes de contact y attendent leur réponse, « Accepter » ou la croix, sans panneau à ouvrir.
+- « Mes coups de cœur » en grille de trois. Toucher une affiche ouvre ma fiche.
+- La ligne « Mon profil » des Réglages disparaît.
+
+**Contacts** (page ouverte par le nombre)
+
+- Mes contacts, avec pseudo, nombre de recos et étoile de la moyenne ; puis ceux qui n'ont pas encore répondu, les autres personnes, et « Mes découvertes » (la fiche « Moi » d'avant).
+- Une recherche à partir de huit personnes. Le point corail signale toujours un profil qui a du nouveau.
+
+**La page d'un contact**
+
+- Construite comme la mienne : photo, prénom, pseudo et nombre de contacts, ses coups de cœur en grille (six, puis « Tout voir »), puis ce que cette personne m'a conseillé. Les trois cases et le + ne changent pas ; toucher une case mène à ses recommandations.
+- **Photo** : mes contacts la voient seulement si je le veux. L'app le demande à la première photo, puis cela se règle dans « Photo et couleur ». La photo que j'ai choisie pour quelqu'un passe devant la sienne.
+- **Contacts** : seul le nombre se voit, jamais qui ils sont.
+
+**Bilan**
+
+- Plus de ligne à part, ni d'annonce en début de mois. Il s'ouvre depuis « testées », sur « Tout » (depuis le début), puis Année et Mois.
+
+**Écart avec SPEC.md** : l'onglet « Personnes » (icône `users`) devient « Mon profil » (icône `user`). La liste des personnes garde son adresse, `#/personnes`, un toucher plus loin ; elle s'appelle « Contacts » dès qu'il y en a un.
+
+**Technique**
+
+- `apps/atester/pages/{compte}` : mon nombre de contacts et ma photo si je la montre. Un document par compte, écrit par son propriétaire, lu par ses contacts, jamais en liste. Il suit quand un contact arrive ou part, ou quand la photo change.
+- Les pages des contacts sont lues au lancement (l'appareil d'abord), puis toutes les 15 minutes au plus ; celle qui est ouverte se met à jour toute seule. Une image qui n'en est pas une est ignorée.
+- Rien de nouveau sur les fiches ni les personnes. Un contact resté sur la 2.7 : pas de photo ni de nombre, le reste s'affiche.
+- La photo ne rejoue pas son entrée à chaque mise à jour de la page.
+
+**Vu en passant, laissé tel quel** : une fiche effacée sur un autre appareil pendant que celui-ci met à jour ses plateformes peut faire afficher « Synchronisation momentanément impossible » à tort. Très rare, sans conséquence, possible depuis la 2.2.

@@ -1,16 +1,17 @@
-/* Contacts : choix du pseudo, ajout par pseudo exact ou par lien, réponse à une
-   demande, « Qui est @marc ? », retrait et blocage. */
+/* Contacts : choix du pseudo, ajout par pseudo exact ou par lien, demandes
+   reçues, « Qui est @marc ? », retrait et blocage. */
 import { icon } from './icons.js';
-import { personChip } from './person-avatar.js';
+import { avatar, personChip } from './person-avatar.js';
 import { openSheet, actionSheet, confirmSheet } from './bottom-sheet.js';
 import { toast } from './toast.js';
 import {
   isOpen, myPseudo, cleanPseudo, pseudoError, claimPseudo, socialMessage, findAccount, linkWith, isBlocked, blocked,
-  askContact, acceptContact, dropContact, blockAccount, unblockAccount, contactOf, contactFor, setPerson
+  askContact, acceptContact, dropContact, blockAccount, unblockAccount, contactOf, contactFor, setPerson, requests
 } from '../store/social.js';
 import { allPersons, createPerson, findByName, searchPersons, recentPersons } from '../store/persons.js';
 import { currentUid } from '../store/cloud.js';
-import { esc, capital, norm, copyText, haptic } from '../utils.js';
+import { esc, capital, norm, copyText, haptic, relTime } from '../utils.js';
+import { go } from '../router.js';
 
 const at = (pseudo) => '@' + pseudo;
 
@@ -147,7 +148,11 @@ export async function openAddContact({ pseudo = '', personId = null } = {}) {
       if (!account) { say(s.body, 'Aucun compte avec ce pseudo.'); return; }
       if (account.uid === currentUid()) { say(s.body, 'C’est ton pseudo.'); return; }
       const link = linkWith(account.uid);
-      if (link?.state === 'accepted') { say(s.body, 'Déjà dans tes contacts.'); return; }
+      if (link?.state === 'accepted') { // déjà en contact : sa page
+        const { person } = contactOf(account.uid);
+        if (person) { s.close('ok'); go(`#/personne/${encodeURIComponent(person.id)}`); } else say(s.body, 'Déjà dans tes contacts.');
+        return;
+      }
       if (link?.mine) { say(s.body, 'Demande déjà envoyée.'); return; }
       if (isBlocked(account.uid)) {
         if (!(await confirmSheet({ title: `Débloquer ${at(account.pseudo)} ?`, confirm: 'Débloquer', icon: 'user-plus' }))) return;
@@ -229,6 +234,26 @@ function takenBy(personId, except) {
 
 /* ——— Répondre, retirer, bloquer ——— */
 
+/* Demandes reçues, sur mon profil et en tête de la page Contacts : la réponse se
+   donne sur place. */
+export function requestsPart() {
+  const list = requests();
+  return list.length ? `<div class="list-label"><h2>Demandes</h2></div><div class="list">${list.map((c) => `
+    <div class="request">
+      ${avatar(c.face, 48)}
+      <span class="row-main"><span class="row-title"><span>${esc(c.name)}</span></span><span class="row-sub">${esc((c.person ? `${at(c.pseudo)} · ` : '') + relTime(c.at))}</span></span>
+      <span class="request-acts">
+        <button type="button" class="btn btn-primary sm" data-accept="${esc(c.uid)}">Accepter</button>
+        <button type="button" class="rbtn bare" data-decline="${esc(c.uid)}" aria-label="Refuser ${esc(c.name)}">${icon('x', { size: 20 })}</button>
+      </span>
+    </div>`).join('')}</div>` : '';
+}
+export const bindRequests = (root) => root.addEventListener('click', (e) => {
+  const { accept: yes, decline: no } = e.target.closest('[data-accept], [data-decline]')?.dataset || {};
+  if (yes) accept(yes);
+  if (no) decline(no);
+});
+
 /* Un geste sur un contact, avec un message clair s'il échoue. */
 async function act(task, message, opts = {}) {
   try {
@@ -241,14 +266,14 @@ async function act(task, message, opts = {}) {
   }
 }
 
-export async function accept(account) {
+async function accept(account) {
   if (!(await act(() => acceptContact(account)))) return;
   haptic();
   if (!contactOf(account).person) await askWho(account);
   toast(`${contactOf(account).name} est dans tes contacts`, { icon: 'check', tone: 'ok' });
 }
 
-export async function decline(account) {
+async function decline(account) {
   const c = contactOf(account);
   const v = await actionSheet({
     title: `Demande de ${at(c.pseudo)}`,

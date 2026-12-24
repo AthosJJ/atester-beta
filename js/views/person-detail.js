@@ -1,10 +1,11 @@
-/* Fiche d'une personne : photo, statistiques, + pour ajouter une de ses
-   recommandations, ce qu'elle montre à ses contacts, filtre de statut commun et
-   sections repliables. Menu : échanges, renommer, contact, fusionner, bloquer,
-   supprimer. Celle de « Moi » est mon profil : j'y trouve mon bilan et j'y
-   choisis ce que je montre. */
+/* Page d'une personne : photo, trois nombres qui mènent à ses recommandations, +
+   pour en ajouter une, ce qu'elle montre à ses contacts (sa page, la même que
+   mon profil), puis ce qu'elle m'a conseillé, par statut et en sections
+   repliables. Menu : échanges, renommer, contact, fusionner, bloquer, supprimer.
+   Celle de « Moi » réunit mes découvertes. */
 import { icon } from '../components/icons.js';
-import { avatar, personChip } from '../components/person-avatar.js';
+import { personChip } from '../components/person-avatar.js';
+import { photoButton, openAvatar } from '../components/avatar-sheet.js';
 import { statBoxes } from '../components/rating.js';
 import { recoRow } from '../components/reco-card.js';
 import { fold, asideFold } from '../components/fold.js';
@@ -12,25 +13,22 @@ import { textTabs, syncTabs } from '../components/text-tabs.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.js';
 import { openSheet, actionSheet, confirmSheet, promptSheet } from '../components/bottom-sheet.js';
-import { cropPhoto } from '../components/photo-crop.js';
 import { openAddContact, cancelRequest, removeContact, block } from '../components/contacts.js';
-import { ownPicks, theirPicks, openPick, addPick, choosePicks } from '../components/picks.js';
+import { theirPicks, openPick, addPick } from '../components/picks.js';
 import { paintCounts } from '../components/hearts.js';
 import { toast } from '../components/toast.js';
 import {
-  getPerson, allPersons, personStats, renamePerson, setPersonColor, setPersonPhoto, mergePersons,
-  soleRecos, deletePerson, restorePerson, searchPersons
+  getPerson, allPersons, personStats, renamePerson, mergePersons, soleRecos, deletePerson, restorePerson, searchPersons
 } from '../store/persons.js';
-import { contactFor, askedFor, sharesWith, hasMore, myPseudo } from '../store/social.js';
-import { watchPicks, seePicks, picksOf, myPicks } from '../store/picks.js';
+import { contactFor, askedFor, sharesWith, hasMore } from '../store/social.js';
+import { watchPicks, seePicks, picksOf } from '../store/picks.js';
 import { watchHearts } from '../store/hearts.js';
-import { defaultPeriod, recapName } from '../store/recap.js';
-import { currentUid } from '../store/cloud.js';
+import { watchPage, pageOf } from '../store/pages.js';
 import { on } from '../store/events.js';
-import { allRecos, recosByPerson, shelfOf } from '../store/recommendations.js';
+import { recosByPerson, shelfOf } from '../store/recommendations.js';
 import { sortRecos } from '../store/filters.js';
-import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
-import { esc, inkOn, fmtNumber, plural, haptic } from '../utils.js';
+import { CATEGORIES, CATEGORY_KEYS } from '../config.js';
+import { esc, fmtNumber, plural, reducedMotion, word } from '../utils.js';
 import { back, go, replaceRoute } from '../router.js';
 import { talkUrl } from './exchanges.js';
 import { lastPosition } from '../services/geo.js';
@@ -38,6 +36,7 @@ import { lastPosition } from '../services/geo.js';
 let section, navbar, wrap;
 let personId = null;
 let statusFilter = 'all';
+let allPicks = false;   // tous ses coups de cœur, ou les deux premières lignes
 const hooks = { add: null };
 export const personHooks = hooks;
 
@@ -67,95 +66,50 @@ function render() {
   }
   const s = personStats(p.id);
   const contact = contactFor(p.id);
-  const pseudo = p.isMe ? myPseudo() : (contact || askedFor(p.id))?.pseudo;
+  const pseudo = (contact || askedFor(p.id))?.pseudo;
+  const friends = contact ? pageOf(contact.uid).contacts : 0;
   const all = recosByPerson(p.id);
-  const picks = p.isMe ? ownPicks() : contact ? theirPicks(contact.uid) : '';
-  const slid = wrap.querySelector('.picks')?.scrollLeft || 0;
+  const picks = contact ? theirPicks(contact.uid, { brief: all.length > 0 && !allPicks }) : '';
+  const jump = (n, status) => (n ? `data-jump="${status}"` : '');
   navbar.querySelector('.navbar-title').textContent = p.name;
 
   wrap.innerHTML = `
     <header class="phero">
-      <button type="button" class="phero-pic" data-act="avatar" aria-label="${p.photo ? 'Changer la photo' : 'Ajouter une photo'} de ${esc(p.name)}">
-        ${avatar(p, 104)}<span class="phero-cam" aria-hidden="true">${icon('camera', { size: 16, stroke: 2.4 })}</span>
-      </button>
+      ${photoButton(p)}
       <h1>${esc(p.name)}</h1>
-      ${pseudo ? `<p class="since">@${esc(pseudo)}</p>` : ''}
+      ${pseudo ? `<p class="since">@${esc(pseudo)}${friends ? ` · ${plural(friends, ['contact', 'contacts'])}` : ''}</p>` : ''}
     </header>
     ${statBoxes([
-      [s.total, `recommandation${s.total > 1 ? 's' : ''}`],
-      [s.done, `testée${s.done > 1 ? 's' : ''}`],
-      [s.avg != null ? fmtNumber(s.avg) : '–', 'note moyenne']
+      [s.total, word(s.total, ['recommandation', 'recommandations']), jump(s.total, 'all')],
+      [s.done, word(s.done, ['testée', 'testées']), jump(s.done, 'done')],
+      [s.avg != null ? fmtNumber(s.avg) : '–', 'note moyenne', jump(s.avg, 'done')]
     ])}
     <button type="button" class="ract" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
-    ${p.isMe && allRecos().length ? `<a class="srow to-recap" href="#/bilan"><span class="grow">${esc(recapName(defaultPeriod()))}</span><span class="chev">${icon('chevron-right', { size: 17 })}</span></a>` : ''}
     ${picks}
     ${all.length
-      ? textTabs('Statut', STATUSES, { attr: 'status', current: statusFilter }) + `<div class="folds">${folds(all)}</div>`
+      ? `<section class="theirs">${picks ? '<h2 class="block-title">Ses recommandations</h2>' : ''}
+        ${textTabs('Statut', STATUSES, { attr: 'status', current: statusFilter })}<div class="folds">${folds(all)}</div></section>`
       : picks ? '' : `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
-  if (slid && wrap.querySelector('.picks')) wrap.querySelector('.picks').scrollLeft = slid;
-  watchPicks(contact?.saved ? contact.uid : null);
-  watchHearts(p.isMe && myPicks().length ? currentUid() : contact?.saved ? contact.uid : null);
+  watch(contact?.saved ? contact.uid : null);
+}
+
+/* Page d'un contact à l'écran, tenue à jour. null : fermée. */
+function watch(account) {
+  watchPage(account);
+  watchPicks(account);
+  watchHearts(account);
+}
+
+function setStatus(status) {
+  statusFilter = status;
+  syncTabs(wrap, 'status', status);
+  wrap.querySelector('.folds').innerHTML = folds(recosByPerson(personId));
 }
 
 /* Ce qu'elle montre a été vu. */
 function seen() {
   const contact = contactFor(personId);
   if (contact) seePicks(contact.uid);
-}
-
-/* Photo et couleur : choisir (photothèque ou appareil photo), recadrer,
-   retirer ; la couleur reste utilisée pour ses étiquettes. */
-function openAvatar(p) {
-  const colors = [...new Set([...AVATAR_COLORS, ...SUBCAT_COLORS])];
-  const s = openSheet({
-    title: 'Photo et couleur',
-    sub: p.name,
-    body: `
-      <div class="avatar-edit" data-r="prev"></div>
-      <div class="photo-btns" data-r="btns"></div>
-      <div class="field"><span class="field-label">Couleur</span>
-        <div class="swatches even" data-r="swatches"></div></div>`,
-    onClose: () => off()
-  });
-  const prev = s.body.querySelector('[data-r="prev"]');
-  const btns = s.body.querySelector('[data-r="btns"]');
-  const swatches = s.body.querySelector('[data-r="swatches"]');
-  let shown;
-  const paint = () => {
-    const cur = getPerson(p.id);
-    if (!cur) { s.close('code'); return; }
-    prev.innerHTML = avatar(cur, 96);
-    if (shown !== undefined && shown !== cur.photo) prev.firstElementChild.classList.add('pop');
-    shown = cur.photo;
-    btns.innerHTML = `
-      <label class="btn btn-soft sm file-btn">${icon('camera', { size: 18 })}${cur.photo ? 'Changer la photo' : 'Choisir une photo'}
-        <input type="file" accept="image/*" class="file-input" data-r="file"></label>
-      ${cur.photo ? `<button type="button" class="btn btn-ghost sm" data-act="unphoto">${icon('trash-2', { size: 17 })}Retirer</button>` : ''}`;
-    swatches.innerHTML = colors.map((c) => `
-      <button type="button" class="swatch" data-color="${c}" style="--c:${c};--ci:${inkOn(c)}" aria-pressed="${c === cur.color}" aria-label="Couleur ${c}">
-        ${c === cur.color ? icon('check', { size: 18, stroke: 3 }) : ''}</button>`).join('');
-  };
-  const off = on('change', paint);
-  paint();
-  s.body.addEventListener('change', async (e) => {
-    if (!e.target.matches('[data-r="file"]')) return;
-    const file = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    const photo = await cropPhoto(file);
-    if (!photo) return;
-    await setPersonPhoto(p.id, photo);
-    haptic();
-  });
-  s.body.addEventListener('click', async (e) => {
-    const c = e.target.closest('[data-color]');
-    if (c) { await setPersonColor(p.id, c.dataset.color); haptic(); return; }
-    if (e.target.closest('[data-act="unphoto"]')) {
-      const old = getPerson(p.id)?.photo;
-      await setPersonPhoto(p.id, null);
-      toast('Photo retirée', { icon: 'trash-2', action: { label: 'Annuler', run: () => setPersonPhoto(p.id, old) } });
-    }
-  });
 }
 
 async function rename(p) {
@@ -267,20 +221,19 @@ export default {
     navbar = section.querySelector('.navbar');
     wrap = section.querySelector('.vwrap');
     section.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-act], [data-status], [data-pick], [data-pick-add]');
+      const b = e.target.closest('[data-act], [data-status], [data-jump], [data-pick], [data-pick-add]');
       if (!b) return;
       const p = getPerson(personId);
-      const { pick, pickAdd } = b.dataset;
+      const { pick, pickAdd, status, jump } = b.dataset;
       if (pick || pickAdd) {
         const contact = contactFor(personId);
         const chosen = picksOf(contact?.uid)[pick || pickAdd];
         if (chosen) (pick ? openPick : addPick)(chosen, contact);
         return;
       }
-      if (b.dataset.status) {
-        statusFilter = b.dataset.status;
-        syncTabs(wrap, 'status', statusFilter);
-        wrap.querySelector('.folds').innerHTML = folds(recosByPerson(personId));
+      if (status || jump) {
+        setStatus(status || jump);
+        if (jump) wrap.querySelector('.theirs').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
         return;
       }
       switch (b.dataset.act) {
@@ -288,7 +241,11 @@ export default {
         case 'more': if (p) more(p); break;
         case 'avatar': if (p) openAvatar(p); break;
         case 'add-theirs': if (p) hooks.add?.({ personId: p.id }); break;
-        case 'choose': choosePicks(); break;
+        case 'all-picks':
+          allPicks = true;
+          document.documentElement.classList.add('no-anim'); // la photo ne rejoue pas son entrée
+          render();
+          break;
         default: break;
       }
     });
@@ -298,15 +255,14 @@ export default {
     on('hearts', () => paintCounts(wrap));
   },
   show(route) {
-    if (route.id !== personId) { seen(); statusFilter = 'all'; }
+    if (route.id !== personId) { seen(); statusFilter = 'all'; allPicks = false; }
     personId = route.id;
     render();
     onScroll();
   },
   hide() {
     seen();
-    watchPicks(null);
-    watchHearts(null);
+    watch(null);
   },
   refresh() { render(); }
 };

@@ -64,7 +64,8 @@ export function initials(name) {
 }
 
 /* « 1 lieu », « 0 lieu », « 3 lieux » */
-export const plural = (n, [one, many]) => `${n} ${n > 1 ? many : one}`;
+export const word = (n, [one, many]) => (n > 1 ? many : one);
+export const plural = (n, forms) => `${n} ${word(n, forms)}`;
 
 export const fmtNumber = (n, digits = 1) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: digits });
 

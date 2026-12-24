@@ -11,7 +11,8 @@ const INNER = W - 2 * SIDE;
 const SHORTEST = 1080;     // une image peu remplie reste carrée
 const pathOf = (name) => new Path2D(ICONS[name].match(/ d="([^"]+)"/)[1]);
 
-/* boxes : [[nombre, libellé], …] ; best : fiches ; advisers : { person, n, avg } */
+/* period : « » depuis le début ; boxes : [[nombre, libellé], …] ; best : fiches ;
+   advisers : { person, n, avg } */
 export function recapImage({ period, title, boxes, best, advisers }) {
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d');
@@ -109,5 +110,5 @@ export function recapImage({ period, title, boxes, best, advisers }) {
   for (const [h, paint] of blocks) { paint(y); y += h; }
 
   const bytes = Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]), (c) => c.charCodeAt(0));
-  return new File([bytes], `${APP_ID}-bilan-${period}.png`, { type: 'image/png' });
+  return new File([bytes], `${APP_ID}-bilan${period && '-' + period}.png`, { type: 'image/png' });
 }

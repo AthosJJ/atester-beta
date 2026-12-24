@@ -33,6 +33,7 @@ const profile = (account) => doc(db, 'profiles', account);
 
 let links = new Map();            // compte → { uid, pseudo, own, state, mine, at }
 let shares = new Map();           // identifiant → envoi (voir readShare)
+let linksRead = false;            // une première liste de contacts, même gardée sur l'appareil
 let linksReady = false;           // contacts confirmés par le serveur
 let loaded = false;               // au moins une première liste d'envois
 let started = null;
@@ -199,6 +200,9 @@ const linked = (test) => [...links.values()].filter((l) => !isBlocked(l.uid) && 
 /* Par prénom ; ceux dont on ne sait pas encore qui ils sont, à la fin. */
 export const contacts = () => linked((l) => l.state === 'accepted').sort((a, b) => !a.person - !b.person || a.name.localeCompare(b.name, 'fr'));
 export const requests = () => linked((l) => l.state === 'pending' && !l.mine).sort((a, b) => b.at - a.at);
+export const contactsReady = () => linksReady;
+/* Faux au lancement, le temps que la liste arrive. */
+export const contactsKnown = () => linksRead || !isOpen();
 export const asked = () => linked((l) => l.state === 'pending' && l.mine).sort((a, b) => b.at - a.at);
 const ofPerson = (list, personId) => list.find((c) => c.person?.id === personId) || null;
 export const contactFor = (personId) => ofPerson(contacts(), personId);
@@ -518,15 +522,19 @@ function followLinks() {
       }];
     }));
     const live = !snap.metadata.fromCache;
-    if (!sameData([...before], [...links])) emit('social');
-    if (linksReady && live) {
+    const first = live && !linksReady;
+    const opening = !linksRead;
+    linksRead = true;
+    if (first) linksReady = true;
+    if (first || opening || !sameData([...before], [...links])) emit('social');
+    if (live && !first) {
       for (const l of links.values()) {
         const old = before.get(l.uid);
         if (l.state === 'pending' && !l.mine && !old) emit('news', { contact: l.uid, type: 'request' });
         if (l.state === 'accepted' && l.mine && old?.state === 'pending') emit('news', { contact: l.uid, type: 'accepted' });
       }
     }
-    if (live && !linksReady) { linksReady = true; renameInLinks(); }
+    if (first) renameInLinks();
   }, quiet);
 }
 

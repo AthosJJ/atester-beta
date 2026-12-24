@@ -125,7 +125,7 @@ svg.i { flex: none; display: block; }
 .enter-tab { animation: viewIn .34s var(--ease-out) both; }
 .enter-push { animation: pushIn .38s var(--ease-out) both; }
 .enter-pop { animation: popIn .34s var(--ease-out) both; }
-.no-anim .anim, .no-anim .card-in, .no-anim .tile-in { animation: none !important; }
+.no-anim :is(.anim, .card-in, .tile-in, .phero .avatar, .phero-cam) { animation: none !important; }
 
 @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } }
 @keyframes pushIn { from { opacity: 0; transform: translateX(34px); } }
@@ -567,31 +567,32 @@ svg.i { flex: none; display: block; }
 }
 
 /* ════════ Coups de cœur d'un profil ════════ */
-.picks-part { margin: 14px 0 30px; }
-.slide.picks { gap: 14px; scroll-snap-type: x proximity; }
-.pick { position: relative; flex: none; width: 112px; scroll-snap-align: start; }
+.picks-part { margin: 30px 0; }
+.pick { position: relative; min-width: 0; }
 .pick .tile { display: block; width: 100%; }
-/* Lieux et podcasts : un carré, posé sur la même ligne de titres que les affiches. */
-.pick.square .tile { padding-top: 56px; }
+/* Lieux et podcasts : un carré, posé sur la même ligne de titres que les
+   affiches ; « low », une ligne qui n'a que des carrés. */
+.pick.square .tile { padding-top: 50%; }
 .pick.square .tile-poster { aspect-ratio: 1; }
-.picks.flat .pick.square .tile { padding-top: 0; }
+.pick.low .tile { padding-top: 0; }
 .pick .tile-poster .ph .i { margin: 0; opacity: 1; }
 .pick .tile-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pick .tile-meta > :first-child { overflow: hidden; text-overflow: ellipsis; }
 .pick .tile-meta > :last-child, .hearts { flex: none; display: flex; align-items: center; gap: 4px; }
 .hearts { font-weight: 600; }
 .hearts.mine .i { color: var(--accent); fill: currentColor; }
+/* Dans le coin du visuel : une marge en % se compte sur la largeur. */
 .pick-add {
-  position: absolute; right: 6px; top: 126px;
+  position: absolute; right: 6px; top: 0; margin-top: calc(150% - 42px);
   width: 36px; height: 36px;
   background: var(--accent-strong); color: var(--on-accent);
   box-shadow: var(--shadow-2);
 }
-.picks.flat .pick-add { top: 70px; }
+.pick.low .pick-add { margin-top: calc(100% - 42px); }
 .pick-add.in { background: var(--ok-fill); color: var(--on-ok); }
 .pick-new {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  width: 112px; height: 112px;
+  aspect-ratio: 1;
   border-radius: 12px;
   background: var(--bg-2);
   color: var(--muted);
@@ -1353,8 +1354,9 @@ a.tag:active { transform: scale(.94); transition-duration: .12s; }
 .action-bar .btn { flex: 1; }
 @keyframes barIn { from { transform: translateY(100%); } }
 
-/* ════════ Fiche personne ════════ */
+/* ════════ Mon profil et page d'une personne ════════ */
 .phero { text-align: center; padding-top: calc(var(--sat) + 56px); }
+#view-profil .phero { padding-top: 6px; }
 .phero .avatar {
   --s: 104px;
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 18%, transparent), var(--shadow-2);
@@ -1378,19 +1380,30 @@ a.tag:active { transform: scale(.94); transition-duration: .12s; }
   box-shadow: 0 0 0 3px var(--bg), var(--shadow-2);
   animation: pop .5s .25s var(--spring) both;
 }
-.phero h1 { font: 700 30px/1.1 var(--font-title); letter-spacing: -0.01em; margin: 18px 0 6px; }
+.phero :is(h1, h2) { font: 700 30px/1.1 var(--font-title); letter-spacing: -0.01em; margin: 18px 0 6px; }
+.phero h2 { font-size: min(26px, 6.6vw); overflow-wrap: anywhere; }
 .phero .since { font-size: 15px; color: var(--muted); }
+.phero-pic + .btn { display: flex; margin: 18px auto 0; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 24px; }
 .stat {
-  padding: 12px 4px;
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 13px 2px 14px;
   border-radius: var(--r-lg);
   background: var(--card);
   box-shadow: var(--shadow-1);
+  color: inherit;
   text-align: center;
+  transition: transform .45s var(--spring);
 }
-.stat b { display: block; font: 700 24px/1.1 var(--font-title); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.stat span { font-size: 12px; font-weight: 600; color: var(--muted); }
+:is(a, button).stat:active { transform: scale(.94); transition-duration: .12s; }
+.stat .news-dot { position: absolute; right: 12px; top: 12px; }
+.stat b { font: 700 24px/1.1 var(--font-title); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--muted); }
 #view-personne .tabs, #view-bilan .tabs { justify-content: center; margin-bottom: 18px; }
+/* Ce qu'elle m'a conseillé : une case y mène, sous la barre du haut. */
+.theirs { scroll-margin-top: calc(var(--sat) + 64px); }
+.theirs .block-title { margin-bottom: 4px; }
 .fold { margin-bottom: 22px; }
 .fold-head {
   display: flex; align-items: center; gap: 12px;
@@ -1414,15 +1427,11 @@ a.tag:active { transform: scale(.94); transition-duration: .12s; }
 .period .rbtn:disabled { opacity: .25; }
 #view-bilan .list-label { margin-top: 30px; }
 #view-bilan .btn.block { margin-top: 36px; }
-.to-recap { margin-top: 18px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
-.recap-mark { width: 48px; height: 48px; --c: var(--accent-soft); --ci: var(--accent-ink); }
 
 /* ════════ Contacts et échanges ════════ */
-.list-label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 18px 0 2px; }
+.list-label { display: flex; align-items: center; min-height: 44px; margin: 18px 0 2px; }
 .list-label:first-child { margin-top: 0; }
 .list-label h2 { font-size: 15px; font-weight: 500; color: var(--muted); }
-.list-label .rbtn { margin-right: -12px; }
-.vhead.searching ~ .vbody [data-act="psearch"] { display: none; }
 
 /* « @pseudo » et bouton du lien à partager */
 .at-wrap { position: relative; display: block; }
@@ -1624,6 +1633,7 @@ button.srow:active { opacity: .5; }
 .avatar-edit .avatar.pop { animation: avatarPop .55s var(--spring); }
 @keyframes avatarPop { from { transform: scale(.7); opacity: .4; } }
 .photo-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.photo-btns + .switch-row { margin-bottom: 14px; }
 .file-btn { position: relative; cursor: pointer; }
 .file-btn:focus-within { box-shadow: var(--ring); }
 .file-input {

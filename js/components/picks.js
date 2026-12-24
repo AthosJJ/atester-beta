@@ -1,6 +1,6 @@
-/* Recos montrées sur un profil : la rangée d'une fiche personne (« Ses coups de
-   cœur », ou les miens sur ma fiche), l'aperçu d'une œuvre ou d'un lieu, et le
-   choix de ce que je montre. */
+/* Recos montrées sur un profil : la grille (« Mes coups de cœur », ou ceux d'un
+   contact sur sa page), l'aperçu d'une œuvre ou d'un lieu, et le choix de ce que
+   je montre. */
 import { icon } from './icons.js';
 import { avatar } from './person-avatar.js';
 import { starsInline } from './rating.js';
@@ -10,7 +10,6 @@ import { toast } from './toast.js';
 import { ensurePseudo } from './contacts.js';
 import { heartCount, lovedBy, openLoved } from './hearts.js';
 import { allRecos, createReco, deleteReco, findDuplicate, shelfOf } from '../store/recommendations.js';
-import { me } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
 import { socialMessage } from '../store/social.js';
 import { PICKS_MAX, myPicks, isShown, showsRatings, setPicks, picksOf } from '../store/picks.js';
@@ -20,17 +19,27 @@ import { CATEGORIES, CATEGORY_KEYS } from '../config.js';
 import { esc, haptic } from '../utils.js';
 import { go } from '../router.js';
 
+const COLUMNS = 3;
+const PREVIEW = 2 * COLUMNS;   // sur la page d'un contact, avant « Tout voir »
+
 const openReco = (id) => go(`#/reco/${encodeURIComponent(id)}`);
 
-/* ——— La rangée ——— */
+/* ——— La grille ——— */
+
+/* Lieux et podcasts, carrés, se posent sur la même ligne de titres que les
+   affiches ; une ligne qui n'a que des carrés est moins haute (« low »). */
+function shapes(list) {
+  const lines = list.map((r, i) => list.slice(i - i % COLUMNS, i - i % COLUMNS + COLUMNS));
+  return list.map((r, i) => (isPortrait(r.category) ? '' : lines[i].some((x) => isPortrait(x.category)) ? ' square' : ' square low'));
+}
 
 /* Le titre est dessous : sans image, l'icône suffit. */
-function tile(reco, { rating = 0, hearts, attrs = '', end = '' }) {
+function tile(reco, { shape, rating = 0, hearts, attrs = '', end = '' }) {
   const sub = subcat(reco.category, reco.subcategory);
   const src = imageOf(reco);
   const visual = src ? img(src, reco) : `<span class="ph" style="--c:${sub.color}">${icon(sub.icon, { size: 36 })}</span>`;
   return `
-    <div class="pick${isPortrait(reco.category) ? '' : ' square'}">
+    <div class="pick${shape}">
       <button type="button" class="tile" ${attrs}>
         <span class="tile-poster">${visual}${rating ? `<span class="tile-rating">${icon('star', { size: 12 })}${rating}</span>` : ''}</span>
         <span class="tile-title">${esc(reco.title)}</span>
@@ -39,31 +48,42 @@ function tile(reco, { rating = 0, hearts, attrs = '', end = '' }) {
     </div>`;
 }
 
-/* flat : que des visuels carrés, la rangée est moins haute. */
-const part = (title, list, tiles) => `
+const part = (title, button, tiles) => `
   <section class="picks-part">
-    <h2 class="block-title">${title}</h2>
-    ${tiles ? `<div class="slide picks${list.some((r) => isPortrait(r.category)) ? '' : ' flat'}">${tiles}</div>` : ''}
+    <h2 class="block-title">${title}${button}</h2>
+    <div class="poster-grid">${tiles.join('')}</div>
   </section>`;
 
-/* Fiche d'un contact. Rien à montrer : pas de rangée. */
-export function theirPicks(account) {
-  const list = picksOf(account);
-  return list.length ? part('Ses coups de cœur', list.map((p) => p.item), list.map(({ item, id, rating }, i) => {
+/* Page d'un contact. Rien à montrer : pas de rubrique. brief : deux lignes, puis
+   « Tout voir ». */
+export function theirPicks(account, { brief = false } = {}) {
+  const all = picksOf(account);
+  if (!all.length) return '';
+  const list = brief ? all.slice(0, PREVIEW) : all;
+  const shape = shapes(list.map((p) => p.item));
+  const more = all.length > list.length ? '<button type="button" class="text-btn" data-act="all-picks">Tout voir</button>' : '';
+  return part('Ses coups de cœur', more, list.map(({ item, id, rating }, i) => {
     const own = findDuplicate(item);
     return tile(item, {
-      rating, hearts: heartCount(id, account), attrs: `data-pick="${i}"`,
+      shape: shape[i], rating, hearts: heartCount(id, account), attrs: `data-pick="${i}"`,
       end: `<button type="button" class="rbtn sm pick-add${own ? ' in' : ''}" data-pick-add="${i}" aria-label="${esc(own ? `${item.title} est dans ta liste, voir la fiche` : `Ajouter ${item.title}`)}">${icon(own ? 'check' : 'plus', { size: 18, stroke: 2.8 })}</button>`
     });
-  }).join('')) : '';
+  }));
 }
 
-/* Ma fiche : ce que mes contacts voient. */
+/* Choisir ce que je montre ; sans aucune fiche, en ajouter une première. */
+export const pickAct = () => `data-act="${allRecos().length ? 'choose' : 'add'}"`;
+
+/* Mon profil : ce que mes contacts voient. */
 export function ownPicks() {
   const list = myPicks();
-  const choose = '<button type="button" class="text-btn" data-act="choose">Choisir</button>';
-  return part(`Mes coups de cœur${list.length ? choose : ''}`, list, list.map((r) => tile(r, { rating: showsRatings() ? r.rating : 0, hearts: heartCount(r.id), attrs: `data-open="${esc(r.id)}"` })).join('')
-    || `<button type="button" class="pick pick-new" data-act="choose">${icon('plus', { size: 24, stroke: 2.4 })}Choisir</button>`);
+  if (!list.length) {
+    return part('Mes coups de cœur', '', [`<button type="button" class="pick-new" ${pickAct()}>${icon('plus', { size: 24, stroke: 2.4 })}${allRecos().length ? 'Choisir' : 'Ajouter'}</button>`]);
+  }
+  const shape = shapes(list);
+  return part('Mes coups de cœur', '<button type="button" class="text-btn" data-act="choose">Choisir</button>', list.map((r, i) => tile(r, {
+    shape: shape[i], rating: showsRatings() ? r.rating : 0, hearts: heartCount(r.id), attrs: `data-open="${esc(r.id)}"`
+  })));
 }
 
 /* ——— Ajouter à ma liste ——— */
@@ -135,7 +155,7 @@ export async function togglePick(id) {
   if (on && ids.length >= PICKS_MAX) { full(); return; }
   haptic();
   toast(on ? 'Visible par tes contacts' : 'Retiré de ton profil', {
-    icon: 'heart', action: on ? { label: 'Voir', run: () => go(`#/personne/${encodeURIComponent(me().id)}`) } : { label: 'Annuler', run: () => togglePick(id) }
+    icon: 'heart', action: on ? { label: 'Voir', run: () => go('#/profil') } : { label: 'Annuler', run: () => togglePick(id) }
   });
   save(on ? [id, ...ids] : ids.filter((x) => x !== id));
 }

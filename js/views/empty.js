@@ -14,20 +14,20 @@ function art(cats) {
   return `<div class="empty-art" aria-hidden="true">${bubble(a, 'b2')}${bubble(main, 'b1')}${bubble(b, 'b3')}</div>`;
 }
 
-/* État vide d'un onglet : une ou plusieurs catégories, aucune pour Personnes.
-   Si l'app est encore vierge, propose les exemples. */
+/* État vide d'un onglet : une ou plusieurs catégories, aucune pour la page
+   Contacts. Si l'app est encore vierge, un onglet propose les exemples. */
 export function emptyState(...cats) {
   const cat = cats.length === 1 ? cats[0] : null;
   const e = cat ? EMPTY[cat] : cats.length ? EMPTY.mixed : EMPTY.persons;
-  const virgin = allRecos().length === 0;
-  const addLabel = cat ? CATEGORIES[cat].add : e.add || 'Ajouter une recommandation';
+  const virgin = cats.length && allRecos().length === 0;
+  const add = cats.length ? `data-act="add"${cat ? ` data-cat="${cat}"` : ''}` : 'data-act="add-contact"';
   return `
     <div class="empty">
       ${art(cats)}
       <h3>${esc(e.title)}</h3>
       <p>${esc(e.text)}</p>
       <div class="actions">
-        <button type="button" class="btn btn-primary sm" data-act="add"${cat ? ` data-cat="${cat}"` : ''}>${icon('plus', { size: 18, stroke: 2.6 })}${esc(addLabel)}</button>
+        <button type="button" class="btn btn-primary sm" ${add}>${cats.length ? icon('plus', { size: 18, stroke: 2.6 }) : icon('user-plus', { size: 18 })}${esc(cat ? CATEGORIES[cat].add : e.add)}</button>
         ${virgin ? `<button type="button" class="btn btn-secondary sm" data-act="demo">${icon('sparkles', { size: 18 })}Voir des exemples</button>` : ''}
       </div>
     </div>`;

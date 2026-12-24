@@ -1,4 +1,4 @@
-/* Barre d'onglets flottante : Lieux · Films & séries · [ + ] · Livres & podcasts · Personnes.
+/* Barre d'onglets flottante : Lieux · Films & séries · [ + ] · Livres & podcasts · Mon profil.
    Icônes seules, sur une ligne : le nom de l'onglet est lu par les lecteurs
    d'écran et reste en titre de page. Une bulle suit l'onglet actif avec un effet
    ressort. */

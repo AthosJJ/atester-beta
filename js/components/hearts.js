@@ -34,14 +34,14 @@ export function lovedBy(h) {
 /* hearts : une fonction, la liste suit ce qui change. */
 export function openLoved(title, hearts) {
   const s = openSheet({ title: label(hearts().n), sub: title, onClose: () => off() });
-  const row = (c) => (c.person ? personRow(c.person, { sub: '@' + c.pseudo }) : `
-    <div class="row">${avatar(c.face, 48)}<span class="row-main"><span class="row-title"><span>${esc(c.name)}</span></span></span></div>`);
+  const plain = (face, name) => `<div class="row">${avatar(face, 48)}<span class="row-main"><span class="row-title"><span>${esc(name)}</span></span></span></div>`;
+  const row = (c) => (c.person ? personRow(c.person, { sub: '@' + c.pseudo }) : plain(c.face, c.name));
   const paint = () => {
     const { n = 0, mine = false, who = [] } = hearts() || {};
     const rest = n - who.length - Number(mine);
     s.head.querySelector('.sheet-title').textContent = label(n);
     s.body.innerHTML = `
-      <div class="list">${mine ? personRow(me()) : ''}${who.map(row).join('')}</div>
+      <div class="list">${mine ? plain(me(), 'Toi') : ''}${who.map(row).join('')}</div>
       ${rest > 0 ? `<p class="loved-rest">et ${rest} autre${rest > 1 ? 's' : ''}</p>` : ''}`;
   };
   const off = on('hearts', paint);

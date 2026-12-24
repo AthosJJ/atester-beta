@@ -1,11 +1,12 @@
 /* Routes par hash (compatibles GitHub Pages) : #/lieux, #/ecrans, #/podcasts,
-   #/personnes, #/personne/:id, #/reco/:id, #/ajout?cat=place, #/reglages,
-   #/echanges, #/echange/:compte, #/bilan, #/ajouter/:pseudo (lien d'invitation).
+   #/profil, #/personnes, #/personne/:id, #/reco/:id, #/ajout?cat=place,
+   #/reglages, #/echanges, #/echange/:compte, #/bilan, #/ajouter/:pseudo (lien
+   d'invitation).
    L'historique suit une profondeur pour savoir si « Retour » peut revenir
    en arrière dans l'app ; changer d'onglet remplace l'entrée courante. */
 import { parseQuery } from './store/filters.js';
 
-export const TAB_ROUTES = ['lieux', 'ecrans', 'podcasts', 'personnes'];
+export const TAB_ROUTES = ['lieux', 'ecrans', 'podcasts', 'profil'];
 
 let handler = null;
 let depth = 0;

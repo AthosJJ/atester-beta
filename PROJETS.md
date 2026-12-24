@@ -1,6 +1,6 @@
 # À tester — projets en cours et en attente
 
-Le projet 1 est en ligne depuis la 2.5.1. Le projet 2 et le début du projet 3 sont sur la bêta (2.7.0). Pour le reste, ne rien réaliser sans nouvelle demande ; les nouveautés vont d'abord sur la bêta.
+Le projet 1 est en ligne depuis la 2.5.1. Le projet 2 et le début du projet 3 sont sur la bêta (2.8.0). Pour le reste, ne rien réaliser sans nouvelle demande ; les nouveautés vont d'abord sur la bêta.
 
 ## 1. Contacts, envois et conversations (en ligne depuis la 2.5.1)
 
@@ -36,9 +36,9 @@ Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), re
 - « Plus anciens » peut s'afficher dans une conversation alors que rien de plus ancien n'existe avec cette personne ; il disparaît après la recherche.
 - Les messages ne sont pas chiffrés de bout en bout : ils se lisent dans la console.
 
-## 2. Recos sur le profil (sur la bêta depuis la 2.6.0, cœurs depuis la 2.7.0)
+## 2. Profil et coups de cœur (sur la bêta depuis la 2.6.0, cœurs en 2.7.0, onglet « Mon profil » en 2.8.0)
 
-Demandes : « des options de « recommandations publiques » sur le profil des personnes », puis « un compteur, comme un like sur Instagram ». Ce que fait l'app : AMELIORATIONS.md §27 et §28.
+Demandes : « des options de « recommandations publiques » sur le profil des personnes », puis « un compteur, comme un like sur Instagram », puis « l'onglet Personnes devrait devenir mon profil », avec les contacts comme des followers. Ce que fait l'app : AMELIORATIONS.md §27 à §29.
 
 **Décision du 23 décembre 2026** : visibles par ses contacts seulement. La note est au choix de chacun, éteinte au départ.
 
@@ -46,13 +46,15 @@ Demandes : « des options de « recommandations publiques » sur le profil des p
 
 - `apps/atester/picks/{uid}` → `items` (texte JSON de 250 000 caractères au plus : 30 fiches au même format que l'`item` d'un envoi, avec `at` et `rating` si la note est montrée) et `at`. Un document par compte, donc une seule lecture par visite.
 - `apps/atester/likes/{uid}` → `ids` (1 000 fiches aimées au plus), lu par ses contacts ; `apps/atester/hearts/{uid}` → `n` (fiche → nombre) et `last` (la dernière touchée), lu par les contacts de ce profil. Toujours écrits ensemble.
-- Privé, dans `social` : `picks` (fiche → moment du choix), `showRatings`, `picksSeen` (contact → jusqu'où j'ai regardé).
+- `apps/atester/pages/{uid}` → `contacts` (leur nombre, jamais qui) et `photo` (40 000 caractères au plus) si son propriétaire la montre.
+- Privé, dans `social` : `picks` (fiche → moment du choix), `showRatings`, `picksSeen` (contact → jusqu'où j'ai regardé), `sharePhoto`.
 
-**Règles** : blocs `picks`, `likes` et `hearts` de `firestore.rules`, à publier dans la console. Jamais lus en liste. Vérifiées sur l'émulateur : 294 contrôles au total, et 501 demandes comparées avant et après, sans changement hors de ces blocs.
+**Règles** : blocs `picks`, `likes`, `hearts` et `pages` de `firestore.rules`, à publier dans la console. Jamais lus en liste. Vérifiées sur l'émulateur : 336 contrôles au total, et 522 demandes comparées avant et après la 2.8.0, sans changement hors du nouveau bloc.
 
 **Ce qui reste**
 
 - Passer sur la version de base après essai.
+- Ma photo dans la barre d'onglets, à la place de l'icône : idée, pas faite.
 - Une page ouverte à tous par un lien viendrait après le site et la conformité (projets 4 et 5) : il faut alors modérer, traiter les signalements et protéger les mineurs.
 
 ## 3. Donner envie d'y revenir (idées du 23 décembre 2026)
@@ -60,7 +62,7 @@ Demandes : « des options de « recommandations publiques » sur le profil des p
 Demande : « un système qui permet d'augmenter l'attractivité de l'app à l'usage ». Du plus simple au plus lourd ; les quatre premières ne demandent ni règle, ni serveur, ni forfait payant.
 
 1. **Au hasard** : sur la bêta depuis la 2.6.0 (AMELIORATIONS.md §27).
-2. **Bilan** du mois ou de l'année : sur la bêta depuis la 2.6.0.
+2. **Bilan** : sur la bêta depuis la 2.6.0. Jugé maladroit, il s'ouvre depuis « testées » sur Mon profil depuis la 2.8.0.
 3. **À côté de toi** : à l'ouverture de Lieux, les adresses à tester les plus proches en tête, sans avoir à choisir le tri « Distance ».
 4. **Tes recos ont plu** : dans Échanges, combien de recos envoyées ont été testées et aimées (« Le dire à… » le fournit déjà).
 5. **À voir ensemble** : ce que deux contacts veulent voir tous les deux (après le projet 2).
@@ -125,8 +127,8 @@ Sources : [limites de GitHub Pages](https://docs.github.com/en/pages/getting-sta
 Reportée à l'app du Play Store (décision du 22 décembre 2026), que l'utilisateur pense commencer fin janvier 2027.
 
 - Page Confidentialité (elle doit nommer le responsable des données), conditions d'utilisation et mentions légales, accessibles depuis la connexion et les Réglages, avec une adresse de contact (exception à prévoir dans `sw.js`, qui répond `index.html` à toute navigation). Conditions acceptées avant de publier ou d'envoyer quoi que ce soit.
-- Suppression dans l'app, avec le mot de passe, et par une page web (exigée par Google Play) : les données d'À tester seulement, ou le compte entier (partagé avec Lecture). Penser au pseudo, au profil, aux contacts, aux envois, et à `picks`, `likes` et `hearts`.
-- « Signaler » : possible dans une conversation, à ajouter sur les profils et leurs coups de cœur.
+- Suppression dans l'app, avec le mot de passe, et par une page web (exigée par Google Play) : les données d'À tester seulement, ou le compte entier (partagé avec Lecture). Penser au pseudo, au profil, aux contacts, aux envois, et à `picks`, `likes`, `hearts` et `pages`.
+- « Signaler » : possible dans une conversation, à ajouter sur les profils (photo, coups de cœur).
 - Âge minimum confirmé à l'inscription, mot de passe plus solide (8 caractères de trois sortes au moins) : changer d'abord les messages des deux apps, puis la règle dans la console.
 - Badge officiel d'Apple à côté des pochettes de podcasts.
 - Hors code : registre des traitements (modèle simple de la CNIL), comptes inactifs depuis deux ans (prévenir, puis supprimer), fuite de données à signaler sous 72 heures, signalements à lire et décisions à expliquer.
@@ -135,7 +137,7 @@ Reportée à l'app du Play Store (décision du 22 décembre 2026), que l'utilisa
 **Réponses aux formulaires de Google** (à relire une fois l'app codée)
 
 - Catégorie « Style de vie » (« Social » ajoute les règles de protection de l'enfance) ; public 16-17 ans et 18 ans et plus ; pas de publicité ; contenu échangé entre utilisateurs ; accès limité, avec un compte de test.
-- Sécurité des données, obligatoire : e-mail, identifiant du compte, pseudo. Au choix : recos, notes, avis, noms et photos des personnes, messages, position (« Je suis devant » enregistre l'endroit exact dans la fiche ; la recherche d'adresses envoie une position arrondie à un kilomètre environ).
+- Sécurité des données, obligatoire : e-mail, identifiant du compte, pseudo. Au choix : recos, notes, avis, noms et photos des personnes, sa propre photo (vue par ses contacts s'il le veut), messages, position (« Je suis devant » enregistre l'endroit exact dans la fiche ; la recherche d'adresses envoie une position arrondie à un kilomètre environ).
 - Le texte des recherches part chez TMDB, Google Books, Apple et Photon, sans le compte : à déclarer aussi, par prudence. Firebase est un prestataire, ce n'est pas un partage au sens de Google.
 
 ## 6. Application native et site

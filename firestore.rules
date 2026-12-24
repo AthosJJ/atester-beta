@@ -13,6 +13,8 @@ rules_version = '2';
 //    leur propriétaire seulement.
 //  - Cœurs sur ces recos (2.7) : le profil n'a qu'un nombre ; qui a aimé n'est
 //    lisible que par les contacts acceptés de cette personne.
+//  - Page d'un profil (2.8) : photo que son propriétaire veut montrer et nombre
+//    de contacts, lisibles par ses contacts acceptés seulement.
 //  - Tout le reste est refusé.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -191,6 +193,18 @@ service cloud.firestore {
         allow get: if signedIn() && (me() == uid || linked(me(), uid));
         allow create: if signedIn() && linked(me(), uid) && oneHeart({});
         allow update: if signedIn() && linked(me(), uid) && oneHeart(resource.data.n);
+        allow delete: if signedIn() && me() == uid;
+      }
+
+      // Page d'un profil : la photo, si son propriétaire veut la montrer, et son
+      // nombre de contacts, jamais qui ils sont. Un document par compte, écrit
+      // par lui, lu par ses contacts acceptés, jamais en liste.
+      match /pages/{uid} {
+        allow get: if signedIn() && (me() == uid || linked(me(), uid));
+        allow create, update: if signedIn() && me() == uid && agreed()
+          && sent().keys().hasOnly(['contacts', 'photo'])
+          && sent().contacts is int && sent().contacts >= 0
+          && (!('photo' in sent()) || (sent().photo is string && sent().photo.size() <= 40000));
         allow delete: if signedIn() && me() == uid;
       }
 
